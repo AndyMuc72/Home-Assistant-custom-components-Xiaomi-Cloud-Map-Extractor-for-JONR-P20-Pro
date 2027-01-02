@@ -38,29 +38,21 @@ Tap **Robby** at the top right of the map. In **Roboter → Sprache**, select **
 
 ## Daily use
 
-**Compact remote:** Hold the forward arrow to leave the dock (free dock, no faults, at least 20% battery). The bottom-right dock icon returns the robot to its base. Only errors appear below the controls.
-
-**Map warning:** A second, incomplete map was observed in Xiaomi Home after manual driving. The cause is unknown. If this happens, stop driving and check the active map in Xiaomi Home before cleaning.
-
-**Remote control (experimental):** Only drive within sight on a clear floor. Release the arrow to request a stop. The hold expires after three seconds or 0.8 seconds without a heartbeat. Network failures can prevent stopping. Be ready to stop on the device. While visible the remote requests map updates every two seconds when auto updates are enabled. Cloud positions may lag or be missing.
-
 Tap room numbers in the desired order, choose a cleaning mode and press Start. The fan and water icons adjust suction and water level. Tap the dock for emptying, drying or washing.
 
-**Missing live map:** The grey map keeps the layout stable until fresh data arrives. Remote diagnostics show the last ten changes observed while the panel was open (status, map IDs, frame and room count). These are local to the card and cleared on reload. A changed frame alone does not mean a saved floor was replaced.
+**Missing live map:** The grey map keeps the layout stable until fresh data arrives.
 
-**Remote and spot cleaning (experimental):** Drag the header. Each browser remembers the position per robot. Release an arrow to stop motion; red Stop or closing after driving also requests exit from remote mode. The target icon starts a real spot clean after confirmation, exit and a one-second wait. Requires standby off the dock, at least 20% battery and a matching live map in the card. A changed live ID blocks further driving. This does not prevent remapping.
 
-<img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/spot.png" width="320" alt="Spot Cleanup">
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/platzhalter.png" width="320" alt="Live map placeholder">
 
-**Mapping (experimental):** Open the map name → Mapping. Choose quick mapping or mapping while cleaning. Confirm only if the dock is idle, battery is at least 20% and the floor is clear. **The current map may be replaced.** Check Xiaomi Home before and after the run. Do not retry an unconfirmed start. Remote Stop bypasses routine status polling; network delays remain possible.
+**Mapping (experimental):** Open the map name → Mapping. Choose quick mapping or mapping while cleaning. Confirm only if the dock is idle, battery is at least 20% and the floor is clear. **The current map may be replaced.** Check Xiaomi Home before and after the run. Do not retry an unconfirmed start.
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/kartierung.png" width="320" alt="Mapping options">
 
 The top-left map button opens map management. Change the active floor in Xiaomi Home. Custom labels only affect Home Assistant. For restricted areas, send one change at a time and verify it in Xiaomi Home before sending another.
 
-Green marks the active floor. Open room appearance, restricted areas or cleaning order, or compare live and robot IDs in map details. Use the robot name for direct settings. Drag the translucent remote by its header. After undocking, open Diagnostics before pressing Stop to record status and map IDs.
+Green marks the active floor. Open room appearance, restricted areas or cleaning order, or compare live and robot IDs in map details. Use the robot name for direct settings.
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/kartenverwaltung.png" width="42%" alt="Maps"> <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/kartendetails.png" width="42%" alt="Map IDs">
 
