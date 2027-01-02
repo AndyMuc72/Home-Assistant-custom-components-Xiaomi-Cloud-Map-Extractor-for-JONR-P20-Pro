@@ -3,7 +3,7 @@ import json
 import logging
 import math
 from ...jonr import render
-from ...jonr.limits import decode_limits, decode_carpets
+from ...jonr.limits import decode_limits, decode_carpets, describe_map, index_rooms, room_labels
 from ...jonr.telemetry import room_at
 from dataclasses import dataclass
 from typing import Self, Any
@@ -218,11 +218,7 @@ class XiaomiCloudVacuum(BaseXiaomiCloudVacuumV2):
             transform,
         )
 
-        rooms_by_id = {
-            int(room.get("room_id", room.get("id"))): room
-            for room in rooms_meta
-            if isinstance(room, dict) and room.get("room_id", room.get("id")) is not None
-        }
+        rooms_by_id = index_rooms(rooms_meta)
         map_data.rooms = {}
         for room_number, room in rooms_raw.items():
             room_id = int(room_number) - 10 + 3
@@ -243,11 +239,8 @@ class XiaomiCloudVacuum(BaseXiaomiCloudVacuumV2):
         map_data.additional_parameters["jonr_map_id"] = str(payload.get("mapId"))
         map_data._jonr_limits, map_data._jonr_limit_report = decode_limits(fields)
         map_data._jonr_carpets = decode_carpets(fields)
-        map_data._jonr_labels = {
-            str(key): {"name": room["name"], "category": room["category"]}
-            for key, room in rooms_by_id.items() if key in map_data.rooms
-            and isinstance(room.get("name"), str) and type(room.get("category")) is int
-        }
+        map_data._jonr_labels = room_labels(rooms_by_id, map_data.rooms)
+        map_data._jonr_map_diagnostics = describe_map(fields, rooms_meta, raw_map)
         map_data.additional_parameters["jonr_room"] = room_at(
             raw_map, width, height, position, y_offset, x_origin - 1
         )

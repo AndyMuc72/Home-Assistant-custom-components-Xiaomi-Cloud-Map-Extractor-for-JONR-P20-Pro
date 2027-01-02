@@ -47,6 +47,9 @@ Ton & Anzeige|Sound & display|Son et écran|Звук і екран|声音和显�
 Karten|Maps|Cartes|Карти|地图|Карты|Mapas|Mapas
 Teppichstrategie|Carpet strategy|Tapis|Килими|地毯策略|Ковры|Alfombras|Tapetes
 Teppichflächen|Carpet areas|Zones de tapis|Зони килимів|地毯区域|Зоны ковров|Zonas de alfombras|Áreas de tapetes
+Teppicheditor|Carpet editor|Éditeur de tapis|Редактор килимів|地毯编辑器|Редактор ковров|Editor de alfombras|Editor de tapetes
+Nur in Home Assistant|Home Assistant only|Home Assistant uniquement|Лише в Home Assistant|仅限 Home Assistant|Только в Home Assistant|Solo en Home Assistant|Apenas no Home Assistant
+Teppich|Carpet|Tapis|Килим|地毯|Ковёр|Alfombra|Tapete
 Name an Xiaomi senden|Send name to Xiaomi|Envoyer le nom à Xiaomi|Надіслати назву Xiaomi|发送名称至小米|Отправить имя Xiaomi|Enviar nombre a Xiaomi|Enviar nome à Xiaomi
 Teppich-Boost|Carpet boost|Boost tapis|Посилення на килимах|地毯增压|Усиление на коврах|Potencia en alfombras|Potência em tapetes
 Teppiche zuerst|Carpets first|Tapis en premier|Спочатку килими|优先清洁地毯|Сначала ковры|Alfombras primero|Tapetes primeiro
@@ -727,7 +730,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         <div id="alerts" aria-live="polite"><span id="health"></span><span id="maintenance"></span></div>
       </ha-card>
       <dialog id="limitEditor" aria-label="Sperrzonen">
-        <div class="bar"><strong>Sperrzonen
+        <div class="bar"><strong id="rugHeading" hidden>Teppicheditor<small style="display:block;color:#ffbf59">Nur in Home Assistant</small></strong><strong id="wallHeading">Sperrzonen
           <small style="display:block;color:var(--error-color,#ff5252);font-weight:normal">Nur eine Änderung pro Übertragung</small>
         </strong>
           <button id="limitClose" title="Schließen (Esc)" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
@@ -1073,6 +1076,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       this._openPopup(key,this.$("floorMenu"),title);
     };
     action("vector-square","Sperrzonen",()=>this._limitEditor(),true);
+    action("rug","Teppicheditor",()=>this._limitEditor(true),true);
     action("floor-plan","Räume",()=>open("prefs","Raumverwaltung"),true);
     action("sort-numeric-ascending","Reihenfolge",()=>{
       if(this.zoning){this.$("target").value="rooms";this.$("target").dispatchEvent(new Event("change"));}
@@ -1778,24 +1782,31 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     if(level&&level!=="pending")
       this.wallTimer=setTimeout(()=>this._wallStatus(),level==="ok"?10000:45000);
   }
-  _limitEditor(){
+  _limitEditor(carpet=false){
     if(this.wallNotice?.level==="pending")return;
     const el=id=>this.$(id),dialog=el("limitEditor"),canvas=el("limitCanvas");
-    const a=this.map?.attributes,report=a?.jonr_limits,frame=this.geometry;
+    const a=this.map?.attributes,report=carpet?a?.jonr_carpets:a?.jonr_limits,frame=this.geometry;
+    const openingMenu=this.menu;
     const source=Object.values(this.h.states).find(s=>s.attributes?.jonr_editor_for===this.cfg.image &&
       s.attributes.editor_map_id===this.mapId);
     const url=source?.attributes.entity_picture || (source?.attributes.access_token &&
       "/api/image_proxy/"+source.entity_id+"?token="+encodeURIComponent(source.attributes.access_token));
     if(!frame||!report||!url||a.map_stale||!this.mapId ||
-        !["4","5"].every(k=>["ok","empty"].includes(report.fields[k]?.status))){
+        (carpet?report.status!=="ok":!["4","5"].every(k=>["ok","empty"].includes(report.fields[k]?.status)))){
+      if(carpet){window.alert("Teppichdaten oder Editorbild nicht verfügbar.");return;}
       window.alert("Keine vollständigen aktuellen Sperrzonendaten oder kein Editorbild verfügbar.");return;
     }
     const [left,top,w,h,angle]=frame,rot=angle/90;
     const original=JSON.stringify(report.areas);
-    const key="jonr.limits:"+this.cfg.entity+":"+this.mapId;
-    const names={wall:"Wand",no_go:"No-Go-Zone",no_mop:"Nicht-Wisch-Zone"};
+    const key=(carpet?"jonr.carpets:":"jonr.limits:")+this.cfg.entity+":"+this.mapId;
+    const names=carpet?{carpet:"Teppich"}:{wall:"Wand",no_go:"No-Go-Zone",no_mop:"Nicht-Wisch-Zone"};
+    el("rugHeading").hidden=!carpet;el("wallHeading").hidden=carpet;
+    for(const id of ["limitHelp","limitKind","limitPreview"])el(id).style.display=carpet?"none":"";
+    el("sendWall").parentElement.style.display=carpet?"none":"";
+    dialog.setAttribute("aria-label",carpet?"Teppicheditor":"Sperrzonen");
+    canvas.setAttribute("aria-label",carpet?"Teppichflächen":"Sperrzonen bearbeiten");
     const rect=([x,y],[r,b])=>[[x,y],[r,y],[r,b],[x,b]];
-    const initial=()=>JSON.parse(original).map(z=>z.kind!=="wall"&&z.points.length===2?
+    const initial=()=>JSON.parse(original).map(z=>carpet?{kind:"carpet",id:z.id,points:z.points}:z.kind!=="wall"&&z.points.length===2?
       {...z,points:rect(...z.points)}:z);
     const base=initial(),send=el("sendWall"),result=el("wallResult");
     result.textContent="";
@@ -1846,15 +1857,15 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     }))el(id).title=title;
     let zones=initial(),index=0,drag=null,dirty=false;
     const notice=t=>el("limitNotice").textContent=t;
-    const stored=this.vac?.attributes?.limit_draft;
+    const stored=this.vac?.attributes?.[carpet?"carpet_draft":"limit_draft"];
     const shared=stored?.map_id===a.jonr_map_id?stored:null;
     let revision=shared?.revision??0,saving=false;
     notice("Nur Vorschau");
     try{
       const saved=shared||JSON.parse(localStorage.getItem(key));
       const matches=shared?JSON.stringify(shared.frame)===JSON.stringify(frame)&&
-        ["4","5"].every(k=>shared.baseline?.[k]?.status===report.fields[k].status&&
-          shared.baseline[k].raw===report.fields[k].raw):saved?.original===original;
+        (carpet?JSON.stringify(shared.baseline)===original:["4","5"].every(k=>shared.baseline?.[k]?.status===report.fields[k].status&&
+          shared.baseline[k].raw===report.fields[k].raw)):saved?.original===original;
       if(matches && Array.isArray(saved.zones) && saved.zones.every(z=>
         Object.hasOwn(names,z.kind)&&z.points.length===(z.kind==="wall"?2:4)&&
         z.points.every(p=>p.length===2&&p.every(Number.isFinite)))){
@@ -1913,7 +1924,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       const k=scale(),selected=zones[index];
       for(const z of [...zones.filter(z=>z!==selected),selected]){
         if(!z)continue;
-        const path=line(z),color=z.kind==="no_mop"?"#ffa521":"#fa323d";
+        const path=line(z),color=carpet?"#f5faff":z.kind==="no_mop"?"#ffa521":"#fa323d";
         ctx.strokeStyle=color;ctx.fillStyle=color+"50";ctx.lineWidth=(z===selected?3:2)*k;
         if(z.kind==="no_go"){
           ctx.save();ctx.clip(path);ctx.fillStyle=color+"16";ctx.fill(path);
@@ -1934,8 +1945,8 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       el("limitDelete").disabled=!selected;
       const edits=changes();
       const edit=edits?.length===1?edits[0]:null;
-      el("limitAdd").disabled=edits?.length!==0;
-      send.disabled=!edit;
+      el("limitAdd").disabled=carpet?zones.length>=128:edits?.length!==0;
+      send.disabled=carpet||!edit;
       send.textContent=edit?names[edit.wall.kind]+({add:" an Roboter senden",mod:" am Roboter ändern",del:" am Roboter löschen"})[edit.action]:"An Roboter senden";
       if(dialog.open){
         result.textContent=edits?.length===0?"":
@@ -1973,7 +1984,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     pick.onchange=()=>{index=pick.selectedIndex;view(1);canvas.focus({preventScroll:true});};
     el("limitAdd").onclick=()=>{
       remember();
-      const kind=el("limitKind").value,[cx,cy]=grid(center());
+      const kind=carpet?"carpet":el("limitKind").value,[cx,cy]=grid(center());
       const x=Math.max(left+15,Math.min(left+w-16,cx)),y=Math.max(top+10,Math.min(top+h-11,cy));
       zones.push({kind,points:kind==="wall"?[[x-15,y],[x+15,y]]:rect([x-15,y-10],[x+15,y+10])});
       index=zones.length-1;refresh();
@@ -2023,13 +2034,13 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     const persist=async(discard=false)=>{
       if(saving||drag)return false;
       if(this.map?.attributes?.map_stale||this.mapId!==a.jonr_map_id||
-          JSON.stringify(this.map?.attributes?.jonr_limits?.areas)!==original){
+          JSON.stringify(this.map?.attributes?.[carpet?"jonr_carpets":"jonr_limits"]?.areas)!==original){
         notice("Live-Karte geändert · Bitte neu öffnen");return false;
       }
       saving=true;dialog.inert=true;notice("Speichere in Home Assistant …");
       try{
-        await this.h.callService("xiaomi_cloud_map_extractor","save_limit_draft",{
-          entity_id:this.cfg.entity,map_id:a.jonr_map_id,frame,baseline:report.fields,
+        await this.h.callService("xiaomi_cloud_map_extractor",carpet?"save_carpet_draft":"save_limit_draft",{
+          entity_id:this.cfg.entity,map_id:a.jonr_map_id,frame,baseline:carpet?report.areas:report.fields,
           revision,zones:discard?[]:zones,discard});
         revision++;dirty=false;
         try{localStorage.removeItem(key);}catch{}
@@ -2058,7 +2069,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       }catch(error){notice(error.message);}
     };
     send.onclick=async()=>{
-      if(!dialog.open||this.wallNotice?.level==="pending"||!singleChange()||drag)return;
+      if(carpet||!dialog.open||this.wallNotice?.level==="pending"||!singleChange()||drag)return;
       const {wall,old,action}=singleChange();
       const label=names[wall.kind],zone=wall.kind!=="wall";
       const live=this.map?.attributes,map_id=a.jonr_map_id;
@@ -2188,7 +2199,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       e.preventDefault();e.stopPropagation();
       if(e.repeat&&!arrow)return;
       if(action){el(action).click();return;}
-      if(kind){if(el("limitAdd").disabled)return;el("limitKind").value=kind;el("limitAdd").click();return;}
+      if(kind){if(carpet||el("limitAdd").disabled)return;el("limitKind").value=kind;el("limitAdd").click();return;}
       if(!zones[index])return;
       const [x,y]=arrow,[u,v]=[[x,y],[-y,x],[-x,-y],[y,-x]][rot],step=e.shiftKey?10:1;
       move(zones[index].points,-1,u*step,v*step,true);
@@ -2206,7 +2217,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     };
     dialog.oncancel=e=>{e.preventDefault();close();};
     img.onload=()=>{
-      if(!this.isConnected||dialog.open||this.menu!=="prefs"||this.map?.attributes?.jonr_map_id!==a.jonr_map_id)return;
+      if(!this.isConnected||dialog.open||this.menu!==openingMenu||this.map?.attributes?.jonr_map_id!==a.jonr_map_id)return;
       canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
       canvas.style.width="min(100%,"+52*canvas.width/canvas.height+"dvh)";
       this._closePopup();dialog.showModal();refresh();canvas.focus({preventScroll:true});
@@ -2251,7 +2262,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     this.$("cloudLabel").textContent="Xiaomi: "+(old??"–");
     return !this.roomSaving&&this.ready&&!b?.map_stale&&this.vac?.state==="docked"&&
       this.editMap===this.mapId&&a?.active_floor===this.mapId&&a.saved_map_ids?.includes(this.mapId)&&
-      typeof old==="string"&&name.length>0&&name.length<=16&&old!==name;
+      Number.isInteger(b?.jonr_labels?.[this.editId]?.category)&&typeof old==="string"&&name.length>0&&name.length<=16&&old!==name;
   }
   _roomPreview(){
     this.$("sendName").disabled=!this._canRename();
@@ -2864,7 +2875,8 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     this._carpets();
     this.styles=this.mapId===a.jonr_map_id?a.room_styles||{}:{};
     this.originalRooms = Object.fromEntries(Object.entries(a.room_ids || {}).filter(([id]) =>
-      Object.hasOwn(b.rooms || {},id) && Number.isInteger(+id) && +id>=3 && +id<=63));
+      Object.hasOwn(b.rooms || {},id) && Number.isInteger(+id) && +id>=3 && +id<=63)
+      .map(([id,name])=>[id,(!name||String(name)===id)?b.jonr_labels?.[id]?.name||name:name]));
     this.rooms=Object.fromEntries(Object.entries(this.originalRooms).map(([id,name])=>[id,this.styles[id]?.name||name]));
     const signature = JSON.stringify([this.cfg.entity,this.mapId,Object.keys(this.rooms),this.geometry]);
     if (signature !== this.signature) {

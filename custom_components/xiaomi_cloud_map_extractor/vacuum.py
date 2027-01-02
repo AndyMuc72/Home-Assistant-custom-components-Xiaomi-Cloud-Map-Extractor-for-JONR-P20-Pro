@@ -84,6 +84,18 @@ async def _setup(hass, config, async_add_entities, entry_id=None):
     if "status_entity" in config:
         hass.data.setdefault("xcme_jonr_sources", {})[config["host"]] = config["status_entity"]
     for action, schema in (
+        ("save_carpet_draft", {
+            vol.Required("map_id"): cv.string,
+            vol.Required("revision"): vol.All(int, vol.Range(min=0)),
+            vol.Required("frame"): vol.All([int], vol.Length(min=5, max=5)),
+            vol.Required("baseline"): vol.All(list, vol.Length(max=128)),
+            vol.Required("zones"): vol.All([{
+                vol.Required("kind"): "carpet",
+                vol.Optional("id"): int,
+                vol.Required("points"): vol.All([vol.ExactSequence([int, int])], vol.Length(min=4, max=4)),
+            }], vol.Length(max=128)),
+            vol.Required("discard"): cv.boolean,
+        }),
         ("save_limit_draft", {
             vol.Required("map_id"): cv.string,
             vol.Required("revision"): vol.All(int, vol.Range(min=0)),
@@ -218,6 +230,8 @@ async def _setup(hass, config, async_add_entities, entry_id=None):
     entity.wall_store = Store(hass, 1, f"{DOMAIN}.wall_backup.{key}")
     entity.draft_store = Store(hass, 1, f"{DOMAIN}.limit_drafts.{key}")
     entity.drafts = await entity.draft_store.async_load() or {}
+    entity.carpet_store = Store(hass, 1, f"{DOMAIN}.carpet_drafts.{key}")
+    entity.carpet_drafts = await entity.carpet_store.async_load() or {}
     entity.wall_busy = False
     entity.styles = await entity.style_store.async_load() or {}
     entity.profile_backup_store = Store(hass, 1, f"{DOMAIN}.profile_backups.{key}")
@@ -228,7 +242,7 @@ async def _setup(hass, config, async_add_entities, entry_id=None):
 
 
 class JonrVacuum(StateVacuumEntity):
-    _entity_component_unrecorded_attributes = frozenset({"limit_draft"})
+    _entity_component_unrecorded_attributes = frozenset({"limit_draft", "carpet_draft"})
     _attr_supported_features = (
         Feature.START | Feature.PAUSE | Feature.STOP | Feature.STATE
         | Feature.RETURN_HOME | Feature.LOCATE | Feature.FAN_SPEED
@@ -591,6 +605,7 @@ class JonrVacuum(StateVacuumEntity):
         self._attr_extra_state_attributes["jonr_settings"]["notify"] = "on" if prefs["enabled"] else "off"
         if info:
             self._attr_extra_state_attributes["limit_draft"] = self.drafts.get(info[4])
+            self._attr_extra_state_attributes["carpet_draft"] = self.carpet_drafts.get(info[4])
             self._attr_extra_state_attributes["room_styles"] = self.styles.get(info[4], {})
             self._attr_extra_state_attributes.update(
                 zone_bounds=info[1], room_ids={**info[2], **{k: v for k,v in self._telemetry.names.items() if k in info[2]}},
@@ -773,6 +788,26 @@ class JonrVacuum(StateVacuumEntity):
             self._attr_extra_state_attributes = {**self._attr_extra_state_attributes, "limit_draft": entry}
             self.async_write_ha_state()
 
+    async def async_save_carpet_draft(self, map_id, revision, frame, baseline, zones, discard):
+        async with self._draft_lock:
+            coord = self.hass.data.get("xcme_wall_maps", {}).get(self._host)
+            data = coord.data.map_data if coord and coord.data else None
+            report = getattr(data, "_jonr_carpets", {})
+            if (not data or not coord.last_update_success or coord.data.status.name != "OK"
+                    or map_id in ("", "None", "0") or data.additional_parameters.get("jonr_map_id") != map_id
+                    or getattr(data, "_jonr_zone_frame", None) != frame
+                    or report.get("status") != "ok" or report.get("areas") != baseline
+                    or self.carpet_drafts.get(map_id, {}).get("revision", 0) != revision):
+                raise HomeAssistantError("Karte oder Entwurf geändert. Editor neu öffnen.")
+            entry = dict(map_id=map_id, revision=revision+1)
+            if not discard:
+                entry.update(frame=frame, baseline=baseline, zones=zones)
+            updated = {**self.carpet_drafts, map_id: entry}
+            await self.carpet_store.async_save(updated)
+            self.carpet_drafts = updated
+            self._attr_extra_state_attributes["carpet_draft"] = entry
+            self.async_write_ha_state()
+
     async def async_save_limit_draft(self, map_id, revision, frame, baseline, zones, discard):
         async with self._draft_lock:
             if self.wall_busy:
@@ -916,7 +951,7 @@ class JonrVacuum(StateVacuumEntity):
             await self._read_floors(map_id, force=True)
             label = await read_label()
             if ([str(r["id"]) for r in self._saved_maps if r["cur"]] != [map_id]
-                    or not label or label["name"] != previous_name):
+                    or not label or label["name"] != previous_name or type(label.get("category")) is not int):
                 raise HomeAssistantError("Karte oder Raum geändert. Bitte neu laden.")
             status = await self.hass.async_add_executor_job(self._device.status)
             if (status.raw_status not in (9, 13) or status.fault != 0 or status.station_error_raw != 0

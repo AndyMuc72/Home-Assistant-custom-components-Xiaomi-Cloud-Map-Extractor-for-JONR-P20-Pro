@@ -1,6 +1,43 @@
 """Read XTL restrictions without exposing unrelated map or account data."""
 import base64
 import re
+from collections import Counter
+
+
+def describe_map(fields, rooms, pixels):
+    """Report shapes and a histogram only, never raw metadata or coordinates."""
+    def describe(index, value):
+        types = {}
+        if isinstance(value, list):
+            for row in value[:64]:
+                if isinstance(row, dict):
+                    for key, item in row.items():
+                        if len(types) < 40 and re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]{0,39}", str(key)):
+                            types.setdefault(key, set()).add(type(item).__name__)
+        return dict(source=type(fields[index]).__name__ if len(fields)>index else "missing",
+                    count=len(value) if isinstance(value, (list,str)) else None,
+                    keys={k:sorted(v) for k,v in types.items()})
+
+    return {"3": describe(3, rooms), "6": describe(6, fields[6] if len(fields)>6 else None),
+            "8": describe(8, fields[8] if len(fields)>8 else None),
+            "pixel_counts": {str(k):v for k,v in sorted(Counter(pixels).items())}}
+
+
+def index_rooms(rooms):
+    result = {}
+    for row in rooms if isinstance(rooms, list) else []:
+        if not isinstance(row, dict):
+            continue
+        key = row.get("room_id", row.get("id", row.get("roomId")))
+        if re.fullmatch(r"[0-9]{1,6}", str(key)):
+            result[int(key)] = row
+    return result
+
+
+def room_labels(rooms_by_id, visible):
+    return {str(key): {"name": room["name"],
+                       "category": room["category"] if type(room.get("category")) is int else None}
+            for key, room in rooms_by_id.items() if key in visible and isinstance(room.get("name"), str)}
 
 
 def decode_carpets(fields):
@@ -33,7 +70,7 @@ def decode_carpets(fields):
         pref = by_id.get(cid, {})
         settings = {k: pref[k] for k in ("prefer", "first", "boost", "twice")
                     if type(pref.get(k)) is int and pref[k] in range(4 if k=="prefer" else 2)}
-        areas.append(dict(id=cid, points=points, settings=settings))
+        areas.append(dict(id=cid, points=[list(p) for p in points], settings=settings))
     return {"areas": areas, "status": "ok" if len(areas)==len(records) else "partial",
             "skipped": len(records)-len(areas)}
 

@@ -91,6 +91,7 @@ class XiaomiCloudMapExtractorImageEntity(XiaomiCloudMapExtractorEntity, ImageEnt
                 attrs["jonr_limits"] = map_data._jonr_limit_report
                 attrs["jonr_carpets"] = getattr(map_data, "_jonr_carpets", None)
                 attrs["jonr_labels"] = getattr(map_data, "_jonr_labels", {})
+                attrs["jonr_map_diagnostics"] = getattr(map_data, "_jonr_map_diagnostics", {})
             if hasattr(map_data, "_jonr_points"):
                 attrs["trace_points"] = map_data.path.point_length if map_data.path else 0
                 attrs["room_points"] = map_data._jonr_points

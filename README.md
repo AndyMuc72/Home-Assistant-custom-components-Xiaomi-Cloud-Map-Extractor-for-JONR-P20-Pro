@@ -1,5 +1,11 @@
 # JONR P20 Pro für Home Assistant
 
+### 1.7.0-beta.4: Teppicheditor
+
+Kartenname → **Teppicheditor**. Entwürfe pro Karte in Home Assistant speichern und auf anderen Geräten weiterbearbeiten. Keine Übertragung an den Roboter. Raumnamen auch ohne Kategorie lesbar. Neue Diagnose: `jonr_map_diagnostics`. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.4/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.4/editor.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Teppiche)
+
+<img width="220" src="docs/beta174/saved.png" alt="Teppichentwurf">
+
 ### 1.7.0-beta.3: Teppichflächen und Raumnamen
 
 Im Kartenmenü blendet **Teppichflächen** gemeldete rechteckige Teppiche gepunktet ein. **Kartendetails** zeigt die zugeordneten Einstellungen. Unter **Räume** speichert **Speichern** weiterhin lokal in HA. **Name an Xiaomi senden** ändert nach Bestätigung nur den Xiaomi-Namen (experimentell, angedockt, maximal 16 Zeichen). Lokale Namen haben weiterhin Vorrang. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.3/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.3/rooms.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Teppiche)
