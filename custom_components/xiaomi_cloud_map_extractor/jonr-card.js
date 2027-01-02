@@ -46,6 +46,8 @@ Nicht stören|Do not disturb|Ne pas déranger|Не турбувати|勿扰|Н�
 Ton & Anzeige|Sound & display|Son et écran|Звук і екран|声音和显示|Звук и экран|Sonido y pantalla|Som e ecrã
 Karten|Maps|Cartes|Карти|地图|Карты|Mapas|Mapas
 Teppichstrategie|Carpet strategy|Tapis|Килими|地毯策略|Ковры|Alfombras|Tapetes
+Teppichflächen|Carpet areas|Zones de tapis|Зони килимів|地毯区域|Зоны ковров|Zonas de alfombras|Áreas de tapetes
+Name an Xiaomi senden|Send name to Xiaomi|Envoyer le nom à Xiaomi|Надіслати назву Xiaomi|发送名称至小米|Отправить имя Xiaomi|Enviar nombre a Xiaomi|Enviar nome à Xiaomi
 Teppich-Boost|Carpet boost|Boost tapis|Посилення на килимах|地毯增压|Усиление на коврах|Potencia en alfombras|Potência em tapetes
 Teppiche zuerst|Carpets first|Tapis en premier|Спочатку килими|优先清洁地毯|Сначала ковры|Alfombras primero|Tapetes primeiro
 Teppiche zweimal|Clean carpets twice|Deux passages sur tapis|Килими двічі|地毯清洁两遍|Ковры дважды|Alfombras dos veces|Tapetes duas vezes
@@ -388,6 +390,9 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
           aspect-ratio:242/276;display:grid;grid-template:100% / 100%;place-items:center;background:#15578e}
         #map{grid-area:1/1;min-width:0;min-height:0}
         #map img{height:100%;object-fit:contain}
+        #carpets,#carpets>div{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+        #carpets>div{background:radial-gradient(circle,#fff 1px,transparent 1.3px) 0 0/5px 5px,rgba(18,30,45,.23)}
+        #cloudLabel{flex:1;overflow-wrap:anywhere;min-width:0}
         #view.waiting{background:#82899112}
         #view.waiting #map,#view.waiting #zoom{visibility:hidden}
         #mapWaiting{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;
@@ -687,7 +692,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
             </svg>
             <span>Warte auf Live-Karte …</span>
           </div>
-          <div id="map"><img draggable="false" alt="Live-Karte"><div id="pins"></div><button hidden id="dock" title="Station" aria-label="Station"></button><div id="box" hidden></div></div><div id="zoom"></div>
+          <div id="map"><img draggable="false" alt="Live-Karte"><div id="carpets" aria-hidden="true"></div><div id="pins"></div><button hidden id="dock" title="Station" aria-label="Station"></button><div id="box" hidden></div></div><div id="zoom"></div>
         </div>
         <div id="stats">
           <div title="Akkustand"><ha-icon icon="mdi:battery" role="img" aria-label="Akkustand"></ha-icon><b id="battery"></b></div>
@@ -1031,6 +1036,27 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     }catch(e){result.className="error";result.textContent=e.message;}
     finally{this.mapPending=false;this._floorRows();}
   }
+  _carpets(){
+    const b=this.map?.attributes,layer=this.$("carpets");
+    const areas=b?.jonr_carpets?.areas||[];
+    const sig=JSON.stringify([this.ready,this.mapId,this.geometry,areas,this.hideCarpets,b?.map_stale]);
+    if(sig===this.carpetSig)return;
+    this.carpetSig=sig;
+    layer.replaceChildren();
+    if(!this.ready||this.hideCarpets||!this.geometry||b?.map_stale)return;
+    const [left,top,w,h,angle]=this.geometry;
+    if(w<2||h<2)return;
+    for(const area of areas){
+      if(area.points?.length!==4)continue;
+      const points=area.points.map(([x,y])=>{
+        const u=(x-left)/(w-1),v=(y-top)/(h-1);
+        return [[u,v],[v,1-u],[1-u,1-v],[1-v,u]][angle/90];
+      });
+      const rug=document.createElement("div");
+      rug.style.clipPath="polygon("+points.map(([x,y])=>x*100+"% "+y*100+"%").join(",")+")";
+      layer.append(rug);
+    }
+  }
   _floorOverview(){
     const root=this.$("choices");
     root.innerHTML='<div id="floorRows"></div><div id="floorActions"></div><small id="floorBackup"></small><div role="status" id="floorResult"></div><div id="floorInfo" hidden></div>';
@@ -1089,6 +1115,14 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       info.hidden=false;
       info.textContent="Live-ID: "+(this.mapId??"–")+" · Roboter-ID: "+(a.jonr_map_id??"–")+
         " · Räume: "+Object.keys(this.rooms||{}).length+" · Xiaomi: "+(a.saved_map_ids||[]).join(", ");
+      const report=this.map?.attributes?.jonr_carpets;
+      info.style.whiteSpace="pre-line";
+      info.textContent+="\nTeppichflächen: "+(report?.areas?.length??0)+" ("+(report?.status||"–")+")";
+      for(const {id,settings:s} of report?.areas||[]){
+        const labels=[["boost","Boost"],["first","zuerst"],["twice","2×"]].filter(([k])=>s[k]===1).map(([,v])=>v);
+        info.textContent+="\n#"+id+" · "+[[ "Automatisch","Meiden","Nur Teppiche","Ignorieren"][s.prefer],...labels].filter(Boolean).join(" · ");
+      }
+      this._placePopup();
     });
     action("refresh","Karten abrufen",()=>this._manageMap("refresh"));
     action("image-outline","Kartenbild",()=>this._manageMap("export",this.mapId),true);
@@ -1097,6 +1131,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       this.$("floorActions").lastChild.dataset.operation=op;
     }
     for(const [name,checked,change] of [
+      ["Teppichflächen",!this.hideCarpets,on=>{this.hideCarpets=!on;this._carpets();}],
       ["Raumnummern",!this.hideNumbers,on=>{this.hideNumbers=!on;this.update();}],
       ["Raumnamen",this.$("pins").classList.contains("all"),()=>this.$("names").click()],
       ["Profile auf Karte",this.$("showProfiles").checked,()=>this.$("showProfiles").click()]
@@ -1629,6 +1664,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       <label>Raum<select id="editRoom"></select></label>
       <input id="showProfiles" type="checkbox" hidden>
       <label>Name<input id="editName" type="text" maxlength="40"></label>
+      <div class="line"><small id="cloudLabel"></small><button id="sendName" type="button">Name an Xiaomi senden</button></div>
       <label>Kategorie<select id="editCategory"></select></label>
       <label>Symbol<select id="editIcon"></select></label>
       <label>Raumprofil<select id="editMode"><option value="">Standard</option></select></label>
@@ -1713,6 +1749,18 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       syncSteps.forEach(sync=>sync());
     };
     this.$("roomSave").onclick=()=>this._saveRoom(false);
+    this.$("sendName").onclick=async()=>{
+      const room_id=Number(this.editId),map_id=this.editMap,name=this.$("editName").value.trim();
+      const previous_name=this.map?.attributes?.jonr_labels?.[room_id]?.name;
+      if(!this._canRename()||!window.confirm("Xiaomi Home · "+map_id+" / "+room_id+"\n"+previous_name+" → "+name+"?"))return;
+      this.roomSaving=true;this._roomPreview();this._feedback("pending");
+      try{
+        await this.h.callService("xiaomi_cloud_map_extractor","rename_xiaomi_room",
+          {entity_id:this.cfg.entity,map_id,room_id,name,previous_name,confirm:true});
+        this._feedback("","Xiaomi · "+name);
+      }catch(e){this._feedback("invalid",e.message);}
+      finally{this.roomSaving=false;this._roomPreview();}
+    };
     this.$("roomReset").onclick=()=>this._saveRoom(true);
     try{this.unit=localStorage.getItem("jonr-unit:"+this.cfg.entity);}catch{}
   }
@@ -2197,7 +2245,16 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     this.editColor=s.color||"";
     this._roomPreview();
   }
+  _canRename(){
+    const a=this.vac?.attributes,b=this.map?.attributes;
+    const old=b?.jonr_labels?.[this.editId]?.name,name=this.$("editName").value.trim();
+    this.$("cloudLabel").textContent="Xiaomi: "+(old??"–");
+    return !this.roomSaving&&this.ready&&!b?.map_stale&&this.vac?.state==="docked"&&
+      this.editMap===this.mapId&&a?.active_floor===this.mapId&&a.saved_map_ids?.includes(this.mapId)&&
+      typeof old==="string"&&name.length>0&&name.length<=16&&old!==name;
+  }
   _roomPreview(){
+    this.$("sendName").disabled=!this._canRename();
     const preview=this.$("roomPreview"),icon=this.$("editIcon").value;
     preview.style.background=this.editColor||"var(--secondary-background-color)";
     preview.style.color=this.editColor?"#101923":"inherit";
@@ -2771,6 +2828,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
           this.imageFailed=!next.naturalWidth || !next.naturalHeight;
           this.loadedMap=this.imageFailed?null:this.mapId;
           this.ready=!this.imageFailed;
+          this._carpets();
           if(this.ready){
             const ratio=next.naturalWidth/next.naturalHeight/(242/276);
             Object.assign(this.$("map").style,{
@@ -2802,6 +2860,8 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     this._syncDrive();
     this._alerts(vac,a);
     this._floorRows();
+    if(this.editId)this.$("sendName").disabled=!this._canRename();
+    this._carpets();
     this.styles=this.mapId===a.jonr_map_id?a.room_styles||{}:{};
     this.originalRooms = Object.fromEntries(Object.entries(a.room_ids || {}).filter(([id]) =>
       Object.hasOwn(b.rooms || {},id) && Number.isInteger(+id) && +id>=3 && +id<=63));

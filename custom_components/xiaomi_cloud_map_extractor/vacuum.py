@@ -1,7 +1,7 @@
 """Optional local JONR P20 Pro control for YAML installations."""
 import asyncio
 import logging
-from .jonr.spec.profiles.xtl import xtl_parse_map_infos_catalog, xtl_preference_payloads
+from .jonr.spec.profiles.xtl import xtl_parse_map_infos_catalog, xtl_preference_payloads, xtl_room_info_payload
 from threading import Event
 from pathlib import Path
 from homeassistant.components.http import StaticPathConfig
@@ -135,6 +135,13 @@ async def _setup(hass, config, async_add_entities, entry_id=None):
         ("remote_step", {vol.Required("direction"): vol.In(
             ["forward", "left", "right", "stop", "exit", "spot", "undock", "refresh", "keep", "release"]),
             vol.Optional("session"): vol.All(cv.string, vol.Length(min=8, max=64))}),
+        ("rename_xiaomi_room", {
+            vol.Required("map_id"): cv.string,
+            vol.Required("room_id"): vol.All(int, vol.Range(min=3, max=63)),
+            vol.Required("name"): vol.All(str, vol.Length(min=1, max=16)),
+            vol.Required("previous_name"): str,
+            vol.Required("confirm"): cv.boolean,
+        }),
         ("set_room_style", {
             vol.Optional("copy_to"): vol.All([vol.All(int, vol.Range(min=3, max=63))], vol.Length(max=60)),
             vol.Optional("route"): vol.In(["fast", "daily", "fine"]),
@@ -883,6 +890,53 @@ class JonrVacuum(StateVacuumEntity):
             raise HomeAssistantError("Kartenabgleich noch offen. Nicht erneut senden. Xiaomi Home prüfen.")
         finally:
             self.wall_busy = False
+
+    async def async_rename_xiaomi_room(self, map_id, room_id, name, previous_name, confirm):
+        coord = self.hass.data.get("xcme_wall_maps", {}).get(self._host)
+        rid = str(room_id)
+        if (not coord or not confirm or not name.isprintable() or name.strip() != name
+                or name == previous_name or self._lock.locked() or self.wall_busy
+                or self._device.profile.profile_id != "xtl.xm2216"):
+            raise HomeAssistantError("Name oder Kartenstatus ungültig")
+
+        async def read_label():
+            before = coord.data.last_successful_update_timestamp
+            await coord.force_update_data()
+            result = coord.data
+            data = result.map_data
+            if (not coord.last_update_success or result.status.name != "OK" or not data
+                    or not result.last_successful_update_timestamp
+                    or before == result.last_successful_update_timestamp
+                    or data.additional_parameters.get("jonr_map_id") != map_id):
+                return None
+            return getattr(data, "_jonr_labels", {}).get(rid)
+
+        async with self._lock:
+            generation = self._stop_generation
+            await self._read_floors(map_id, force=True)
+            label = await read_label()
+            if ([str(r["id"]) for r in self._saved_maps if r["cur"]] != [map_id]
+                    or not label or label["name"] != previous_name):
+                raise HomeAssistantError("Karte oder Raum geändert. Bitte neu laden.")
+            status = await self.hass.async_add_executor_job(self._device.status)
+            if (status.raw_status not in (9, 13) or status.fault != 0 or status.station_error_raw != 0
+                    or status.station_status_raw not in ("Charging", "ChargeAsleep", "Charged")
+                    or self._cycle_active or self._room_job or self._zone_job or self.wall_busy
+                    or generation != self._stop_generation or monotonic()-self._last_request < 15):
+                raise HomeAssistantError("Nur an freier Station möglich")
+            payload = xtl_room_info_payload(int(map_id), [
+                dict(roomId=room_id, name=name, category=label["category"])])
+            self._last_request = monotonic()
+            try:
+                await self.hass.async_add_executor_job(self._device.xtl_send_room_info, [payload])
+                for delay in (2, 4):
+                    await asyncio.sleep(delay)
+                    if await read_label() == {**label, "name": name}:
+                        self.async_schedule_update_ha_state(True)
+                        return
+            except Exception as exc:
+                raise HomeAssistantError("Name unbestätigt. Xiaomi Home prüfen.") from exc
+            raise HomeAssistantError("Name unbestätigt. Xiaomi Home prüfen.")
 
     async def async_set_room_style(self, map_id, room_id, **fields):
         async with self._lock:

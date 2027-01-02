@@ -1,5 +1,11 @@
 # JONR P20 Pro for Home Assistant
 
+### 1.7.0-beta.3: Carpet areas and room names
+
+Toggle reported rectangular carpets in the map menu. Map details show available per-carpet preferences. In Rooms, Save keeps local HA settings. **Send name to Xiaomi** changes only the Xiaomi name after confirmation (experimental, docked, up to 16 characters). Local names still take precedence. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.3/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.3/rooms.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Teppiche)
+
+<img width="220" src="docs/beta173/rugs.png" alt="Carpet areas"> <img width="220" src="docs/beta173/rename.png" alt="Room management">
+
 ### 1.7.0-beta.2: Carpets and mop pads
 
 Tap the robot name for carpet boost, carpets first and double passes. Holder diagnostics report faults only, not confirmed pad installation or lift position. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.2/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.2/carpet.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Teppiche)

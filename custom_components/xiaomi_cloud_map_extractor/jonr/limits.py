@@ -3,6 +3,41 @@ import base64
 import re
 
 
+def decode_carpets(fields):
+    """Virtual carpets (6) and optional per-carpet preferences (8), never restrictions."""
+    data = fields[6] if len(fields) > 6 else None
+    if not isinstance(data, str) or len(data) > 32768:
+        return {"status": "missing" if data is None else "invalid", "areas": []}
+    try:
+        raw = base64.b64decode("".join(data.split()), validate=True).decode("ascii")
+    except ValueError:
+        return {"status": "invalid", "areas": []}
+    prefs = fields[8] if len(fields) > 8 else None
+    by_id = {p["id"]: p for p in prefs if isinstance(p, dict)
+             and type(p.get("id")) is int} if isinstance(prefs, list) else {}
+    areas = []
+    records = [r for r in raw.split(";") if r.strip()]
+    for record in records[:128]:
+        try:
+            cid, shape, *coords = map(int, record.split(","))
+        except ValueError:
+            continue
+        if cid < 0 or shape != 1 or len(coords) not in (4, 8) or any(abs(c)>100000 for c in coords):
+            continue
+        points = list(zip(coords[::2], coords[1::2]))
+        if len(points) == 2:
+            (x,y),(u,v) = points
+            points = [(x,y),(u,y),(u,v),(x,v)]
+        if len(set(points)) != 4:
+            continue
+        pref = by_id.get(cid, {})
+        settings = {k: pref[k] for k in ("prefer", "first", "boost", "twice")
+                    if type(pref.get(k)) is int and pref[k] in range(4 if k=="prefer" else 2)}
+        areas.append(dict(id=cid, points=points, settings=settings))
+    return {"areas": areas, "status": "ok" if len(areas)==len(records) else "partial",
+            "skipped": len(records)-len(areas)}
+
+
 def decode_limits(fields):
     overlays = []
     report = {"counts": {"wall": 0, "no_go": 0, "no_mop": 0}, "fields": {}, "areas": []}

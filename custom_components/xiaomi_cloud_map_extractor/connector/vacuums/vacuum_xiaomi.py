@@ -3,7 +3,7 @@ import json
 import logging
 import math
 from ...jonr import render
-from ...jonr.limits import decode_limits
+from ...jonr.limits import decode_limits, decode_carpets
 from ...jonr.telemetry import room_at
 from dataclasses import dataclass
 from typing import Self, Any
@@ -242,6 +242,12 @@ class XiaomiCloudVacuum(BaseXiaomiCloudVacuumV2):
         map_data.additional_parameters["xtl_raw_vacuum_position"] = position
         map_data.additional_parameters["jonr_map_id"] = str(payload.get("mapId"))
         map_data._jonr_limits, map_data._jonr_limit_report = decode_limits(fields)
+        map_data._jonr_carpets = decode_carpets(fields)
+        map_data._jonr_labels = {
+            str(key): {"name": room["name"], "category": room["category"]}
+            for key, room in rooms_by_id.items() if key in map_data.rooms
+            and isinstance(room.get("name"), str) and type(room.get("category")) is int
+        }
         map_data.additional_parameters["jonr_room"] = room_at(
             raw_map, width, height, position, y_offset, x_origin - 1
         )

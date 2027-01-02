@@ -1,0 +1,50 @@
+import base64
+import runpy
+import unittest
+from unittest.mock import AsyncMock, Mock
+from types import SimpleNamespace as NS
+from test_jonr_maps_beta import ROOT, extract
+
+
+class RoomMaps(unittest.IsolatedAsyncioTestCase):
+    def test_carpet_records(self):
+        decode = runpy.run_path(str(ROOT / "jonr/limits.py"))["decode_carpets"]
+        self.assertEqual(decode([])["status"], "missing")
+        self.assertEqual(decode([None]*6+["!"])["status"], "invalid")
+        data = base64.b64encode(b"1,1,1,2,4,8;2,1,1,2,4,2,4,8,1,8;3,2,1,2,4,8;bad").decode()
+        report = decode([None]*6+[data, None, [dict(id=2, boost=1, prefer=9)]])
+        self.assertEqual(report["skipped"], 2)
+        a,b = report["areas"]
+        self.assertEqual(a["points"], b["points"])
+        self.assertEqual(b["settings"], {"boost":1})
+        self.assertFalse(a["settings"])
+
+    async def test_rename(self):
+        import asyncio
+        fn = extract("vacuum.py", "async_rename_xiaomi_room")
+        payload = extract("jonr/spec/profiles/xtl.py", "xtl_room_info_payload")
+        fn.__globals__["xtl_room_info_payload"] = payload
+        labels = {"3":dict(name="Alt", category=7)}
+        data = NS(_jonr_labels=labels, additional_parameters={"jonr_map_id":"1"})
+        result = NS(last_successful_update_timestamp=1, map_data=data, status=NS(name="OK"))
+        async def refresh():
+            result.last_successful_update_timestamp += 1
+        coord = NS(data=result, last_update_success=True, force_update_data=refresh)
+        status = NS(raw_status=9, fault=0, station_error_raw=0, station_status_raw="Charging")
+        def send(values):
+            self.assertEqual(values,[payload(1,[dict(roomId=3,name="Neu",category=7)])])
+            labels["3"] = dict(name="Neu",category=7)
+        device = NS(profile=NS(profile_id="xtl.xm2216"), status=lambda:status,
+                    xtl_send_room_info=Mock(side_effect=send))
+        robot = NS(_host="host", _device=device, _lock=asyncio.Lock(), _stop_generation=0,
+                   _last_request=-100, _read_floors=AsyncMock(), _saved_maps=[dict(id=1,cur=1)],
+                   wall_busy=False, _cycle_active=False, _room_job=None, _zone_job=None,
+                   async_schedule_update_ha_state=Mock(),
+                   hass=NS(data={"xcme_wall_maps":{"host":coord}},
+                           async_add_executor_job=AsyncMock(side_effect=lambda f,*args:f(*args))))
+        for old, confirm in [("Alt",False), ("Anders",True)]:
+            with self.assertRaises(ValueError):
+                await fn(robot,"1",3,"Neu",old,confirm)
+        device.xtl_send_room_info.assert_not_called()
+        await fn(robot,"1",3,"Neu","Alt",True)
+        device.xtl_send_room_info.assert_called_once()
