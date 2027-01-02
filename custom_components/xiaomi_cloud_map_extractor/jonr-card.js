@@ -48,6 +48,16 @@ Karten|Maps|Cartes|Карти|地图|Карты|Mapas|Mapas
 Teppichstrategie|Carpet strategy|Tapis|Килими|地毯策略|Ковры|Alfombras|Tapetes
 Teppichflächen|Carpet areas|Zones de tapis|Зони килимів|地毯区域|Зоны ковров|Zonas de alfombras|Áreas de tapetes
 Teppicheditor|Carpet editor|Éditeur de tapis|Редактор килимів|地毯编辑器|Редактор ковров|Editor de alfombras|Editor de tapetes
+Zurück|Back|Retour|Назад|返回|Назад|Atrás|Voltar
+In HA speichern|Save in HA|Enregistrer dans HA|Зберегти в HA|保存到 HA|Сохранить в HA|Guardar en HA|Guardar no HA
+An Xiaomi senden|Send to Xiaomi|Envoyer à Xiaomi|Надіслати Xiaomi|发送到小米|Отправить Xiaomi|Enviar a Xiaomi|Enviar à Xiaomi
+Alle Profile importieren|Import all profiles|Importer tous les profils|Імпортувати всі профілі|导入所有配置|Импорт всех профилей|Importar perfiles|Importar perfis
+Letzte Änderung zurück|Restore auto backup|Restaurer la sauvegarde auto|Автовідновлення|恢复自动备份|Восстановить копию|Restaurar copia|Restaurar cópia
+Xiaomi-Reihenfolge|Xiaomi order|Ordre Xiaomi|Порядок Xiaomi|小米顺序|Порядок Xiaomi|Orden Xiaomi|Ordem Xiaomi
+Räume & Reinigung|Rooms & cleaning|Pièces et nettoyage|Кімнати та прибирання|房间和清洁|Комнаты и уборка|Habitaciones y limpieza|Divisões e limpeza
+Karte bearbeiten|Edit map|Modifier la carte|Змінити карту|编辑地图|Изменить карту|Editar mapa|Editar mapa
+Karten & Sicherungen|Maps & backups|Cartes et sauvegardes|Карти й копії|地图和备份|Карты и копии|Mapas y copias|Mapas e cópias
+Anzeige|Display|Affichage|Вигляд|显示|Вид|Vista|Vista
 Teppichentwurf (HA)|Carpet draft (HA)|Brouillon tapis (HA)|Чернетка килимів (HA)|地毯草稿 (HA)|Черновик ковров (HA)|Borrador de alfombras (HA)|Rascunho de tapetes (HA)
 Xiaomi-Profil|Xiaomi profile|Profil Xiaomi|Профіль Xiaomi|小米配置|Профиль Xiaomi|Perfil Xiaomi|Perfil Xiaomi
 Von Xiaomi übernehmen|Use Xiaomi profile|Utiliser le profil Xiaomi|Взяти профіль Xiaomi|使用小米配置|Применить профиль Xiaomi|Usar perfil Xiaomi|Usar perfil Xiaomi
@@ -307,7 +317,10 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     this.resize = new ResizeObserver(()=>{this._transform?.();this._placePopup();this._fitRoute();});
     this.resize.observe(this);
   }
-  disconnectedCallback(){this.resize?.disconnect();this._closePopup();clearTimeout(this.noticeTimer);}
+  disconnectedCallback(){
+    this.resize?.disconnect();this._closePopup();this.$("limitEditor")?.close();
+    this._endBack();clearTimeout(this.noticeTimer);
+  }
   _positionRoomLabels(){
     if (!this.shadowRoot || !this.$("pins").classList.contains("all")) return;
     const map = this.$("map").getBoundingClientRect();
@@ -358,6 +371,20 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         #floorActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
         #choices #floorActions button{display:flex;align-items:center;gap:6px;background:#8882;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
         #floorActions ha-icon{color:var(--primary-color);--mdc-icon-size:18px}
+        #floorActions h4{grid-column:1/-1;margin:7px 0 1px;color:var(--secondary-text-color);font-size:12px}
+        #floorActions details{grid-column:1/-1}
+        #floorActions summary{padding:10px 0;cursor:pointer;color:var(--primary-color)}
+        #floorActions details>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+        #choices #floorActions button{min-height:40px;padding:6px 8px;line-height:1.2;text-align:left}
+        #floorActions.compact button{background:transparent!important;border-bottom:1px solid #8884}
+        #floorActions.list{grid-template-columns:1fr}
+        #floorActions.list button{justify-content:flex-start}
+        #floorActions.tiles button{flex-direction:column;justify-content:center;text-align:center!important}
+        #floorActions.tiles ha-icon{--mdc-icon-size:23px}
+        #pins button.neighbor{outline:2px solid #ffdf71;outline-offset:2px}
+        #pins button.editing{outline:3px solid #31ecad;outline-offset:2px}
+        #profileCompare .different{color:var(--warning-color,#ffbe55);font-weight:bold}
+        #popupHead #popupBack,#limitBack{width:34px;flex:none;padding:0}
         #floorRows>div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;overflow-wrap:anywhere}
         #floorRows .active{color:#25bd87;font-weight:bold}
         #floorRows small{flex:none}
@@ -672,6 +699,9 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         #roomEditor .steps{display:flex;gap:3px;flex-basis:58%}
         #roomEditor .steps button{flex:1;min-width:0;padding:2px;height:36px}
         #roomEditor .steps button[aria-pressed=true]{background:#007762;color:white}
+        #roomEditor.focused #roomHeading,#roomEditor.focused #openLimits,
+        #roomEditor.focused>label:has(#floorList),#roomEditor.focused>.line:has(#floorName),
+        #roomEditor.focused>p:first-of-type{display:none}
         #dock{position:absolute;transform:translate(-50%,-50%) scale(var(--inverse,1));border:none;
           padding:0;background:transparent;width:34px;height:34px;min-height:0;border-radius:50%;z-index:3}
         #dock[data-color]::before{content:"";position:absolute;inset:5px;border-radius:50%;
@@ -732,7 +762,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         <footer hidden id="settings"><select id="fan" aria-label="Saugleistung"></select>
         <select id="water" aria-label="Wasser"><option value="low">Wasser: Niedrig</option><option value="mid">Wasser: Mittel</option><option value="high">Wasser: Hoch</option></select></footer>
         <div id="popup" popover="manual" role="dialog" aria-labelledby="popupTitle">
-          <div id="popupHead"><strong id="popupTitle"></strong><span id="feedback" role="status" aria-live="polite"></span><button id="dismiss" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+          <div id="popupHead"><button id="popupBack" title="Zurück" aria-label="Zurück"><ha-icon icon="mdi:arrow-left"></ha-icon></button><strong id="popupTitle"></strong><span id="feedback" role="status" aria-live="polite"></span><button id="dismiss" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
           <section id="prefs" hidden></section><div id="tabs" hidden></div>
           <div id="choices"></div><div id="metrics"></div>
         </div>
@@ -740,6 +770,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         <div id="alerts" aria-live="polite"><span id="health"></span><span id="maintenance"></span></div>
       </ha-card>
       <dialog id="limitEditor" aria-label="Sperrzonen">
+        <button id="limitBack" title="Zurück" aria-label="Zurück"><ha-icon icon="mdi:arrow-left"></ha-icon></button>
         <div class="bar"><strong id="rugHeading" hidden>Teppicheditor<small style="display:block;color:#ffbf59">Nur in Home Assistant</small></strong><strong id="wallHeading">Sperrzonen
           <small style="display:block;color:var(--error-color,#ff5252);font-weight:normal">Nur eine Änderung pro Übertragung</small>
         </strong>
@@ -910,6 +941,8 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
   getCardSize(){return 12;}
   _setupPopups(){
     this.$("dismiss").onclick=()=>this._closePopup();
+    this.$("popupBack").onclick=()=>this._goBack();
+    this.$("limitClose").parentElement.prepend(this.$("limitBack"));
     this.$("dock").onclick=e=>this._openPopup("dock",e.currentTarget,"Station");
     for(const key of ["target","mode"]){
       const select=this.$(key),button=document.createElement("button");
@@ -929,8 +962,57 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       };
     }
   }
-  _closePopup(){
+  _armBack(){
+    if(this.backListener)return;
+    this.backId??="jonr-"+Math.random().toString(36).slice(2);
+    this.backUrl=location.href;
+    try{history.pushState({...history.state,jonrPopup:this.backId},"",location.href);}
+    catch{return;}
+    this.backListener=()=>{
+      this._endBack(false);
+      if(location.href!==this.backUrl){this._closePopup();this.$("limitEditor").close();return;}
+      this._goBack();
+      if(this.anchor||this.$("limitEditor").open)this._armBack();
+    };
+    window.addEventListener("popstate",this.backListener);
+  }
+  _endBack(pop=true){
+    if(!this.backListener)return;
+    window.removeEventListener("popstate",this.backListener);
+    this.backListener=null;
+    if(pop&&history.state?.jonrPopup===this.backId&&location.href===this.backUrl)history.back();
+  }
+  _goBack(){
+    if(this.$("limitEditor").open){this.$("limitBack").click();return;}
+    if(this.menu==="schedules"&&this.scheduleEditing){this._schedules(this.$("choices"));return;}
+    const expanded=[...this.$("popup").querySelectorAll("details[open]:not(#list)")].reverse()
+      .find(node=>node.getClientRects().length);
+    if(expanded&&expanded.getClientRects().length){expanded.open=false;this._placePopup();return;}
+    if(this.menu==="floors"&&!this.$("floorInfo").hidden){
+      this.$("floorInfo").hidden=true;this._placePopup();return;
+    }
+    if(this.menu==="prefs"&&this.anchor===this.$("gear")&&!this.$("prefs").hidden){
+      this.$("tabs").querySelector('[aria-pressed=true]')?.click();this._highlightRooms();return;
+    }
+    if(this.anchor===this.$("floorMenu")&&this.menu!=="floors"){
+      this._openPopup("floors",this.$("floorMenu"),"Kartenverwaltung");return;
+    }
+    if(this.menu==="list"&&this.anchor===this.$("targetBtn")){
+      this._openPopup("target",this.anchor,this.anchor.title);return;
+    }
+    this._closePopup();
+  }
+  _highlightRooms(){
+    const active=this.menu==="prefs"&&!this.$("prefs").hidden&&!this.$("roomEditor").hidden;
+    const ids=this.map?.attributes?.jonr_room_details?.[this.editId]?.neibs||[];
+    for(const {pin,id} of this.buttons||[]){
+      pin.classList.toggle("editing",active&&id===this.editId);
+      pin.classList.toggle("neighbor",active&&ids.includes(Number(id)));
+    }
+  }
+  _closePopup(transition=false){
     if(!this.anchor)return;
+    if(!transition)this._endBack();
     this.holdDrive?.release();
     if(this.menu==="remote"){
       if(this.remotePoint)try{localStorage.setItem("jonr-remote:"+this.cfg.entity,JSON.stringify(this.remotePoint));}catch{}
@@ -948,6 +1030,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     clearInterval(this.remotePoll);
     this.remotePoint=null;
     this.menu=null;
+    this._highlightRooms();
     this.$("popup").hidePopover();
     if(this.$("quickStop")){
       this.$("stationHome").after(this.$("cycles"));
@@ -1024,7 +1107,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     const t=s=>JonrRoomCard.labels.get(s)?.[index]??s;
     const name=attrs.xiaomi_floors?.[map_id]||map_id;
     if(operation==="switch"&&!confirm(t("Karte laden")+" · "+name+" (ID "+map_id+")?\n"+t("Ungespeicherte Änderungen können verloren gehen.")))return;
-    if(operation==="restore_profiles"&&!confirm(name+" · "+t("Raumprofile in Home Assistant ersetzen?")))return;
+    if(["restore_profiles","restore_auto","import_profiles"].includes(operation)&&!confirm(name+" · "+t("Raumprofile in Home Assistant ersetzen?")))return;
     if(operation==="backup"&&stamp&&!confirm(name+" · "+t("Sicherung ersetzen?")))return;
     result.className="";result.textContent="…";
     this.mapPending=true;this._floorRows();
@@ -1089,7 +1172,6 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       this.$("floorActions").append(button);
     };
     const open=(key,title)=>{
-      this._closePopup();
       this._openPopup(key,this.$("floorMenu"),title);
     };
     action("vector-square","Sperrzonen",()=>this._limitEditor(),true);
@@ -1102,7 +1184,8 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     },true);
     action("palette-outline","Raumprofile",()=>{
       open("prefs","Raumprofile");
-      this.$("editCategory").focus();
+      this.$("profileCompare").open=true;
+      this.$("profileCompare").scrollIntoView({block:"nearest"});
     },true);
     action("map-plus","Kartierung",()=>{
       const info=this.$("floorInfo");
@@ -1147,9 +1230,29 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     });
     action("refresh","Karten abrufen",()=>this._manageMap("refresh"));
     action("image-outline","Kartenbild",()=>this._manageMap("export",this.mapId),true);
-    for(const [op,title,icon] of [["backup","Profile sichern","content-save-outline"],["restore_profiles","Profile wiederherstellen","restore"]]){
-      action(icon,title,()=>this._manageMap(op,this.mapId,this.vac.attributes.profile_backups?.[this.mapId]),true);
+    for(const [op,title,icon] of [["backup","Profile sichern","content-save-outline"],["restore_profiles","Profile wiederherstellen","restore"],["restore_auto","Letzte Änderung zurück","backup-restore"],["import_profiles","Alle Profile importieren","download-outline"]]){
+      action(icon,title,()=>this._manageMap(op,this.mapId,op==="import_profiles"?"IMPORT:"+this.mapId:
+        this.vac.attributes[op==="restore_auto"?"auto_backups":"profile_backups"]?.[this.mapId]),true);
       this.$("floorActions").lastChild.dataset.operation=op;
+    }
+    action("order-numeric-ascending","Xiaomi-Reihenfolge",()=>{
+      const ids=this._xiaomiOrder();
+      if(!ids.length||this.busy||!confirm("Xiaomi · "+ids.join(" → ")+"?"))return;
+      this.$("target").value="rooms";this.$("target").dispatchEvent(new Event("change"));
+      this.ids=new Set(ids);this._selectionProfile();this.update();this._closePopup();
+    },true);
+    const actions=this.$("floorActions"),buttons=[...actions.children];
+    buttons[13].dataset.orderImport="1";
+    actions.className=this.floorLayout||"compact";
+    for(const [name,...indices] of [["Räume & Reinigung",2,4,3,13],["Karte bearbeiten",0,1,5,6],
+      ["Karten & Sicherungen",7,8,9,10,12,11],["Anzeige"]]){
+      if(name==="Karten & Sicherungen"){
+        const group=document.createElement("details");
+        group.innerHTML="<summary>Karten &amp; Sicherungen</summary><div></div>";
+        group.lastChild.append(...indices.map(i=>buttons[i]));actions.append(group);
+      }else{
+        const h=document.createElement("h4");h.textContent=name;actions.append(h,...indices.map(i=>buttons[i]));
+      }
     }
     for(const [name,checked,change] of [
       ["Teppichflächen",!this.hideCarpets,on=>{this.hideCarpets=!on;this._carpets();}],
@@ -1170,6 +1273,11 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       }
     }
     this._floorRows();
+  }
+  _xiaomiOrder(){
+    const entries=Object.entries(this.map?.attributes?.jonr_room_details||{})
+      .filter(([,d])=>d.prefer?.order>0).sort((a,b)=>a[1].prefer.order-b[1].prefer.order);
+    return entries.every(([id,d],i)=>this.rooms?.[id]&&d.prefer.order===i+1)?entries.map(([id])=>id):[];
   }
   _floorRows(){
     const rows=this.$("floorRows");
@@ -1209,10 +1317,12 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     }
     const stamp=a.profile_backups?.[this.mapId];
     this.$("floorBackup").textContent=stamp?"Home Assistant · "+new Date(stamp).toLocaleString():"";
-    for(const button of this.$("floorActions").children){
+    for(const button of this.$("floorActions").querySelectorAll("button")){
       const op=button.dataset.operation;
       button.disabled=!!this.mapPending || (button.dataset.requiresMap==="true"&&!this.ready) ||
-        (!!op && (!a.saved_map_ids?.includes(this.mapId)||active!==this.mapId)) ||
+        (button.dataset.orderImport&&(!this._xiaomiOrder().length||this.busy)) ||
+        (op==="restore_auto"&&!a.auto_backups?.[this.mapId]) ||
+        (!!op && ((op!=="restore_auto"&&!a.saved_map_ids?.includes(this.mapId))||active!==this.mapId)) ||
         (op==="restore_profiles"&&!stamp);
     }
   }
@@ -1246,6 +1356,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       maxHeight:Math.max(42,bottom-Math.max(6,card.top+4))+"px"});
   }
   _schedules(root,edit=null){
+    this.scheduleEditing=!!edit;
     const attrs=this.vac?.attributes||{},plans=attrs.schedules||[];
     const index=["en","fr","uk","zh","ru","es","pt"].indexOf(this.lang);
     const t=s=>JonrRoomCard.labels.get(s)?.[index]??s;
@@ -1358,8 +1469,9 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
   }
   _openPopup(key,anchor,title){
     const same=this.anchor===anchor && this.menu===key;
-    this._closePopup();
+    this._closePopup(!same);
     if(same)return;
+    this._armBack();
     this.anchor=anchor;
     this.menu=key;
     anchor.setAttribute("aria-expanded","true");
@@ -1450,6 +1562,8 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     }else if(key==="floors"){
       this._floorOverview();
     }else if(key==="prefs"){
+      this.$("roomEditor").classList.toggle("focused",anchor===this.$("floorMenu"));
+      this.$("profileCompare").open=false;
       this.$("prefs").hidden=this.$("tabs").hidden=false;
       this.selectStation();
       if(anchor===this.$("floorMenu")){this.roomTab.click();this.$("tabs").hidden=true;}
@@ -1472,7 +1586,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         button.setAttribute("aria-pressed",String(opt.selected));
         button.onclick=()=>{
           if(select.disabled || opt.disabled)return;
-          this._closePopup();
+          this._closePopup(key==="target"&&opt.value==="list");
           select.value=opt.value;
           select.dispatchEvent(new Event("change"));
           if(key==="mode")anchor.textContent=opt.textContent;
@@ -1507,7 +1621,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       if(!path.includes(popup) && !path.includes(anchor))this._closePopup();
     },{capture:true,signal});
     document.addEventListener("keydown",e=>{
-      if(e.key==="Escape"){this._closePopup();anchor.focus();}
+      if(e.key==="Escape"){e.preventDefault();this._goBack();if(!this.anchor)anchor.focus();}
     },{signal});
     window.addEventListener("resize",()=>this._placePopup(),{signal});
     for(let node=this;node;node=node.getRootNode().host){
@@ -1586,6 +1700,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         for(const t of this.$("tabs").children)t.setAttribute("aria-pressed",String(t===tab));
         for(const p of this.$("prefs").children)p.hidden=p!==page;
         if(page.id==="roomEditor")this._editRoom(this.editId);
+        this._highlightRooms();
         this.$("prefs").scrollTop=0;
         this._placePopup();
       };
@@ -1594,6 +1709,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         if(tab.getAttribute("aria-pressed")!=="true")return select();
         tab.setAttribute("aria-pressed","false");
         this.$("prefs").hidden=true;
+        this._highlightRooms();
         this._placePopup();
       };
     };
@@ -1700,8 +1816,8 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       </details>
       <input id="showProfiles" type="checkbox" hidden>
       <label>Name<input id="editName" type="text" maxlength="40"></label>
-      <div class="line"><small id="cloudLabel"></small><button id="sendName" type="button">Name an Xiaomi senden</button></div>
       <label>Kategorie<select id="editCategory"></select></label>
+      <div class="line"><small id="cloudLabel"></small><button id="sendName" type="button">Name an Xiaomi senden</button></div>
       <label>Symbol<select id="editIcon"></select></label>
       <label>Raumprofil<select id="editMode"><option value="">Standard</option></select></label>
       <label>Durchgänge<select id="editPasses"><option value="1">1×</option><option value="2">2×</option></select></label>
@@ -1711,10 +1827,12 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       <div class="line" id="swatches" role="group" aria-label="Raumfarbe"></div>
       <div id="roomPreview"></div>
       <details id="copyPanel"><summary>Profil auch anwenden auf</summary><div id="copyRooms"></div></details>
-      <div class="line"><button id="roomReset">Zurücksetzen</button><button id="roomSave">Speichern</button></div>`;
+      <div class="line"><button id="roomReset" title="Zurücksetzen" aria-label="Zurücksetzen"><ha-icon icon="mdi:restore"></ha-icon></button><button id="roomSave">In HA speichern</button><button id="sendProfile">An Xiaomi senden</button></div>`;
+    this.roomTypes={"1":"Wohnzimmer","2":"Badezimmer","4":"Küche","6":"Esszimmer","9":"Flur","11":"Kinderzimmer","15":"Eingang","16":"Schlafzimmer"};
     const categories={"":"Keine",Wohnzimmer:"sofa",Schlafzimmer:"bed",Küche:"stove",
       Badezimmer:"shower",Flur:"door",Kinderzimmer:"teddy-bear",Büro:"desk",Esszimmer:"table-chair",
-      WC:"toilet",Abstellraum:"package-variant",Waschküche:"washing-machine",Sonstiges:"home-outline"};
+      Eingang:"door-open",WC:"toilet",Abstellraum:"package-variant",Waschküche:"washing-machine",Sonstiges:"home-outline"};
+    this.roomIcons=categories;
     for(const [name,icon] of Object.entries(categories)){
       this.$("editCategory").add(new Option(name||"Keine",name));
       this.$("editIcon").add(new Option(name||"Kein Symbol",name?icon:""));
@@ -1782,9 +1900,27 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       this.$("copyPanel").hidden=!mode;
       this.$("editFan").parentElement.hidden=mode==="mop";
       this.$("editWater").parentElement.hidden=mode==="sweep";
+      this.$("sendProfile").disabled=!this._canSendProfile();
       syncSteps.forEach(sync=>sync());
     };
     this.$("roomSave").onclick=()=>this._saveRoom(false);
+    this.$("sendProfile").onclick=async()=>{
+      const room_id=Number(this.editId),map_id=this.editMap;
+      const previous_name=this.map.attributes.jonr_labels?.[room_id]?.name;
+      const fields={};
+      for(const field of ["Mode","Fan","Water","Passes","Route"]){
+        const value=this.$("edit"+field).value;
+        fields[field.toLowerCase()]=field==="Passes"?Number(value):value;
+      }
+      if(!this._canSendProfile()||!confirm("Xiaomi Home · "+room_id+" · "+previous_name+"\nRaumprofil ersetzen? Keine Reinigung."))return;
+      this.roomSaving=true;this._roomPreview();this._feedback("pending");
+      try{
+        await this.h.callService("xiaomi_cloud_map_extractor","send_xiaomi_profile",
+          {entity_id:this.cfg.entity,map_id,room_id,previous_name,confirm:true,...fields});
+        this._feedback("ok");
+      }catch(e){this._feedback("invalid",e.message);}
+      finally{this.roomSaving=false;this._roomPreview();}
+    };
     this.$("fromXiaomi").onclick=()=>{
       const profile=this._compareRoom();
       if(!profile)return;
@@ -1798,13 +1934,15 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       this.$("editMode").focus();
     };
     this.$("sendName").onclick=async()=>{
-      const room_id=Number(this.editId),map_id=this.editMap,name=this.$("editName").value.trim();
+      const room_id=Number(this.editId),map_id=this.editMap;
       const previous_name=this.map?.attributes?.jonr_labels?.[room_id]?.name;
-      if(!this._canRename()||!window.confirm("Xiaomi Home · "+map_id+" / "+room_id+"\n"+previous_name+" → "+name+"?"))return;
+      const name=this.$("editName").value.trim()||previous_name?.trim();
+      const category=this._selectedCategory();
+      if(!this._canRename()||!window.confirm("Xiaomi Home · "+map_id+" / "+room_id+"\n"+previous_name+" → "+name+(category?" · "+this.roomTypes[category]:"")+"?"))return;
       this.roomSaving=true;this._roomPreview();this._feedback("pending");
       try{
         await this.h.callService("xiaomi_cloud_map_extractor","rename_xiaomi_room",
-          {entity_id:this.cfg.entity,map_id,room_id,name,previous_name,confirm:true});
+          {entity_id:this.cfg.entity,map_id,room_id,name,previous_name,confirm:true,...(category?{category}:{})});
         this._feedback("","Xiaomi · "+name);
       }catch(e){this._feedback("invalid",e.message);}
       finally{this.roomSaving=false;this._roomPreview();}
@@ -1827,6 +1965,12 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       this.wallTimer=setTimeout(()=>this._wallStatus(),level==="ok"?10000:45000);
   }
   _limitEditor(carpet=false){
+    const existing=this.$("limitEditor");
+    if(existing.open){
+      if(existing.matches(":modal")){this.$("limitCanvas").focus();return;}
+      existing.close();
+    }
+    const token=this.editorToken={};
     if(this.wallNotice?.level==="pending")return;
     const el=id=>this.$(id),dialog=el("limitEditor"),canvas=el("limitCanvas");
     const a=this.map?.attributes,report=carpet?a?.jonr_carpets:a?.jonr_limits,frame=this.geometry;
@@ -2132,7 +2276,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         "Nur für JONR P20 Pro mit Firmware neuer als 4.3.9_0632. Rückweg zur Station freihalten. "+
         "Lokales Rückgängig wirkt nicht am Roboter."))return;
       if(!await persist())return;
-      dialog.close();
+      dialog.close();this._endBack();
       this._wallStatus("pending",label+" "+verb+" · Kartenabgleich läuft …");
       try{
         const edit=action!=="add";
@@ -2248,23 +2392,28 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       const [x,y]=arrow,[u,v]=[[x,y],[-y,x],[-x,-y],[y,-x]][rot],step=e.shiftKey?10:1;
       move(zones[index].points,-1,u*step,v*step,true);
     };
-    const close=()=>{
+    const close=(back=false)=>{
       if(!saving&&(!dirty||window.confirm("Ungespeicherte Änderungen verwerfen?"))){
         dialog.close();
+        if(back)this._openPopup(openingMenu,editorAnchor,editorTitle);
+        else this._endBack();
       }
     };
-    el("limitClose").onclick=close;
+    const editorAnchor=this.anchor,editorTitle=el("popupTitle").textContent;
+    el("limitClose").onclick=()=>close();
+    el("limitBack").onclick=()=>help.open?hideHelp():close(true);
     dialog.onclick=e=>{
       const dismiss=backdropPress && onBackdrop(e);
       backdropPress=false;
       if(dismiss)close();
     };
-    dialog.oncancel=e=>{e.preventDefault();close();};
+    dialog.oncancel=e=>{e.preventDefault();el("limitBack").click();};
+    dialog.onclose=()=>{if(!dialog.open&&!this.anchor)this._endBack();};
     img.onload=()=>{
-      if(!this.isConnected||dialog.open||this.menu!==openingMenu||this.map?.attributes?.jonr_map_id!==a.jonr_map_id)return;
+      if(token!==this.editorToken||!this.isConnected||dialog.open||this.menu!==openingMenu||this.map?.attributes?.jonr_map_id!==a.jonr_map_id)return;
       canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
       canvas.style.width="min(100%,"+52*canvas.width/canvas.height+"dvh)";
-      this._closePopup();dialog.showModal();refresh();canvas.focus({preventScroll:true});
+      this._closePopup(true);dialog.showModal();refresh();canvas.focus({preventScroll:true});
     };
     img.onerror=()=>window.alert("Editorbild konnte nicht geladen werden.");
     img.src=(url.startsWith("/")?this.h.hassUrl(url):url)+(url.includes("?")?"&":"?")+"v="+encodeURIComponent(source.state);
@@ -2289,7 +2438,8 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     const s=style||this.styles?.[this.editId]||{};
     this.$("editName").value=s.name||"";
     this.$("editName").placeholder=this.originalRooms?.[this.editId]||"";
-    this.$("editCategory").value=s.category||"";
+    this.$("editCategory").value=s.category||this.roomTypes[this.map?.attributes?.jonr_labels?.[this.editId]?.category]||"";
+    this._highlightRooms();
     this.$("editIcon").value=s.icon||"";
     this.$("editMode").value=s.mode||"both";
     this.$("editPasses").value=s.passes||1;
@@ -2312,21 +2462,43 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         option("editRoute",s.route)].join("\n");
     };
     const order=detail?.prefer?.order;
-    this.$("xiaomiValues").textContent=describe(p)+(order>0?"\n#"+order:"");
-    this.$("haValues").textContent=describe(this.editMap===this.mapId?this.styles?.[this.editId]:null);
+    const saved=this.editMap===this.mapId?this.styles?.[this.editId]:null;
+    const columns=[describe(p).split("\n"),describe(saved).split("\n")];
+    for(const [i,id] of ["xiaomiValues","haValues"].entries()){
+      const out=this.$(id);
+      out.replaceChildren(...columns[i].map((text,j)=>{
+        const row=document.createElement("div");row.textContent=text;
+        if(p?.mode&&saved?.mode&&text!==columns[1-i][j])row.className="different";
+        return row;
+      }));
+    }
+    if(order>0)this.$("xiaomiValues").append("#"+order);
     this.$("adjacentRooms").textContent=detail?.neibs?.join(", ")||"–";
     const ok=this.ready&&!this.roomSaving&&p?.mode&&p.route&&p.passes&&
       (p.mode==="mop"||p.fan)&&(p.mode==="sweep"||p.water);
     this.$("fromXiaomi").disabled=!ok;
     return ok?p:null;
   }
-  _canRename(){
-    const a=this.vac?.attributes,b=this.map?.attributes;
-    const old=b?.jonr_labels?.[this.editId]?.name,name=this.$("editName").value.trim();
-    this.$("cloudLabel").textContent="Xiaomi: "+(old??"–");
+  _selectedCategory(){
+    return Object.keys(this.roomTypes).find(k=>this.roomTypes[k]===this.$("editCategory").value);
+  }
+  _canSendProfile(){
+    const b=this.map?.attributes,a=this.vac?.attributes;
     return !this.roomSaving&&this.ready&&!b?.map_stale&&this.vac?.state==="docked"&&
       this.editMap===this.mapId&&a?.active_floor===this.mapId&&a.saved_map_ids?.includes(this.mapId)&&
-      b?.jonr_labels?.[this.editId]?.category!=null&&typeof old==="string"&&name.length>0&&name.length<=16&&old!==name;
+      b?.jonr_labels?.[this.editId]&&b.jonr_room_details?.[this.editId]?.profile?.mode&&
+      ["both","sweep","mop"].includes(this.$("editMode").value);
+  }
+  _canRename(){
+    const a=this.vac?.attributes,b=this.map?.attributes;
+    const old=b?.jonr_labels?.[this.editId]?.name,name=this.$("editName").value.trim()||old?.trim()||"";
+    const category=b?.jonr_labels?.[this.editId]?.category,chosen=this._selectedCategory();
+    this.$("cloudLabel").textContent="Xiaomi: "+(old??"–")+" · "+(this.roomTypes[category]||category||"–");
+    this.$("sendProfile").disabled=!this._canSendProfile();
+    return !this.roomSaving&&this.ready&&!b?.map_stale&&this.vac?.state==="docked"&&
+      this.editMap===this.mapId&&a?.active_floor===this.mapId&&a.saved_map_ids?.includes(this.mapId)&&
+      category!=null&&typeof old==="string"&&name.length>0&&name.length<=16&&
+      (old.trim()!==name||(chosen&&chosen!==String(category)));
   }
   _roomPreview(){
     this._compareRoom();
@@ -2979,7 +3151,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         this.buttons.push({id,pin,item});
       }
     }
-    const appearance=JSON.stringify([signature,this.rooms,this.styles]);
+    const appearance=JSON.stringify([signature,this.rooms,this.styles,b.jonr_labels]);
     if(appearance!==this.appearance){
       this.appearance=appearance;
       for(const {id,pin,item} of this.buttons){
@@ -3010,9 +3182,10 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
         passes.textContent="×"+(s.passes||1);
         badge.title=[...this.$("editRoute").options].find(o=>o.value===route)?.textContent||route;
         badge.append(mark,passes);pin.append(badge);
-        if(s.icon){
+        const autoIcon=this.roomIcons[s.category||this.roomTypes[b.jonr_labels?.[id]?.category]];
+        if(s.icon||autoIcon){
           const icon=document.createElement("ha-icon");
-          icon.setAttribute("icon","mdi:"+s.icon);pin.append(icon);
+          icon.setAttribute("icon","mdi:"+(s.icon||autoIcon));pin.append(icon);
         }
       }
       if(this.menu==="prefs"&&!this.$("roomEditor").hidden)this._editRoom(this.editId);

@@ -184,6 +184,22 @@ save_carpet_draft:
     zones: {required: true, selector: {object: {}}}
     discard: {required: true, selector: {boolean: {}}}
 
+send_xiaomi_profile:
+  name: Einzelnes Raumprofil an Xiaomi senden
+  description: Nur an der Station. Startet keine Reinigung.
+  target:
+    entity: {domain: vacuum, integration: xiaomi_cloud_map_extractor}
+  fields:
+    map_id: {required: true, selector: {text: {}}}
+    room_id: {required: true, selector: {number: {min: 3, max: 63, mode: box}}}
+    previous_name: {required: true, selector: {text: {}}}
+    confirm: {required: true, selector: {boolean: {}}}
+    mode: {required: true, selector: {select: {options: [both, sweep, mop]}}}
+    fan: {required: true, selector: {select: {options: [quiet, standard, strong, turbo]}}}
+    water: {required: true, selector: {select: {options: [low, mid, high]}}}
+    route: {required: true, selector: {select: {options: [fast, daily, fine]}}}
+    passes: {required: true, selector: {number: {min: 1, max: 2}}}
+
 rename_xiaomi_room:
   name: Xiaomi-Raum umbenennen (Beta)
   target:
@@ -192,6 +208,7 @@ rename_xiaomi_room:
     map_id: {required: true, selector: {text: {}}}
     room_id: {required: true, selector: {number: {min: 3, max: 63, mode: box}}}
     previous_name: {required: true, selector: {text: {}}}
+    category: {selector: {text: {}}}
     name: {required: true, selector: {text: {}}}
     confirm: {required: true, selector: {boolean: {}}}
 
@@ -204,7 +221,7 @@ manage_map:
     operation:
       required: true
       selector:
-        select: {options: [refresh, backup, restore_profiles, switch]}
+        select: {options: [refresh, backup, restore_profiles, restore_auto, import_profiles, switch]}
     map_id: {selector: {text: {}}}
     confirm: {selector: {text: {}}}
 

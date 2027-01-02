@@ -46,5 +46,19 @@ class RoomMaps(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 await fn(robot,"1",3,"Neu",old,confirm)
         device.xtl_send_room_info.assert_not_called()
+        robot._map = Mock(return_value=())
+        robot._backup_styles = AsyncMock(side_effect=OSError("disk full"))
+        with self.assertRaises(OSError):
+            await fn(robot,"1",3,"Neu","Alt",True)
+        device.xtl_send_room_info.assert_not_called()
+        robot._backup_styles.side_effect = None
         await fn(robot,"1",3,"Neu","Alt",True)
         device.xtl_send_room_info.assert_called_once()
+        robot._last_request = -100
+        profile = dict(mode="sweep", fan="turbo", water="mid", passes=2, route="fine")
+        data._jonr_room_details = {"3": {"profile": {"mode": "both"}}}
+        robot._room_payloads = Mock(return_value=["profile"])
+        device.xtl_send_customization = Mock(side_effect=lambda _: data._jonr_room_details["3"].update(profile=profile))
+        await fn(robot,"1",3,"Neu","Neu",True,profile=profile)
+        device.xtl_send_customization.assert_called_once_with(["profile"])
+        robot._room_payloads.assert_called_once_with("1", [3], {"3":profile})
