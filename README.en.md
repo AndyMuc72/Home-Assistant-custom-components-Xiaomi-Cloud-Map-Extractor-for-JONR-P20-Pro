@@ -12,7 +12,7 @@ Tap the map name to refresh maps, download the map image or back up and restore 
 
 <img width="220" src="docs/beta170/maps.png" alt="Map management">
 
-**1.6.0 · Stable**: Same functionality as 1.6.0-beta.5. Manage, duplicate and run weekly schedules in the calendar. Run now starts real cleaning after confirmation. Hover over a room number and click the preset to edit. The active zone stays visible during pauses. No green ring during cleaning. Xiaomi preset transfer remains experimental and remote control stays hidden. Restart Home Assistant and reload the dashboard.
+**1.6.0 · Stable**: Same functionality as 1.6.0-beta.5. Manage, duplicate and run weekly schedules in the calendar. Run now starts real cleaning after confirmation. Hover over a room number and click the preset to edit. The active zone stays visible during pauses. No green ring during cleaning. Xiaomi preset transfer remains experimental. Restart Home Assistant and reload the dashboard.
 
 [Offline demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.6.0/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.6.0/jonr.mp4)
 
@@ -56,7 +56,7 @@ Home Assistant stores up to 20 schedules per robot and runs them in its local ti
 
 **1.5.3-beta.26** · Long-press or right-click a room. Set mode, passes, suction, water and route. Choose additional rooms under **Also apply profile to** and save. Home Assistant keeps the profiles without replacing target names, colours or icons. Enable **Profiles on map** to show levels and passes. Confirm **Use room presets** at start for experimental transfer to Xiaomi.
 
-Only the current number in the header pulses. Its map pin is hidden. A green ring indicates a reported live position. Remote control is temporarily hidden because driving may create a new map.
+Only the current number in the header pulses. Its map pin is hidden. A green ring indicates a reported live position.
 
 [Offline demo](docs/beta26/demo.html) · [Video](docs/beta26/profile.mp4)
 
@@ -67,10 +67,6 @@ Only the current number in the header pulses. Its map pin is hidden. A green rin
 **Beta 21:** Rooms > Last job restores the last submitted selection, order and settings without starting a run. Check Not visited yet before starting: passing through a room counts as a visit. Long-press or right-click a room number to save its preset. Mixed presets need shared settings per job. Replacement cleaning waits for readiness; resume continues a confirmed pause.
 
 <img src="docs/beta21/auftrag.png" width="300" alt="Job selection"> <img src="docs/beta21/profil.png" width="300" alt="Room preset">
-
-**Beta 20:** Remote control > Diagnostics compares map IDs and reports robot and dock positions separately. Unknown means missing live data, not necessarily failed localization. The live image's `jonr_position_history` holds five distinct points per map with receipt times for diagnostics only. Reload clears memory; HA Recorder may retain attributes.
-
-**Beta 19:** The header shows Charging or Charged. Status polling no longer blocks manual driving. If return to dock stalls, stop it in Xiaomi Home first. A partial map may still appear after manual driving. Check the active map before cleaning.
 
 ## Dashboard in 8 languages
 
@@ -110,29 +106,21 @@ Tap **Robby** at the top right of the map. In **Roboter → Sprache**, select **
 
 ## Daily use
 
-**Compact remote:** Hold the forward arrow to leave the dock (free dock, no faults, at least 20% battery). The bottom-right dock icon returns the robot to its base. Only errors appear below the controls.
-
-**Map warning:** A second, incomplete map was observed in Xiaomi Home after manual driving. The cause is unknown. If this happens, stop driving and check the active map in Xiaomi Home before cleaning.
-
-**Remote control (experimental):** Only drive within sight on a clear floor. Release the arrow to request a stop. The hold expires after three seconds or 0.8 seconds without a heartbeat. Network failures can prevent stopping. Be ready to stop on the device. While visible the remote requests map updates every two seconds when auto updates are enabled. Cloud positions may lag or be missing.
-
 Tap room numbers in the desired order, choose a cleaning mode and press Start. The fan and water icons adjust suction and water level. Tap the dock for emptying, drying or washing.
 
-**Missing live map:** The grey map keeps the layout stable until fresh data arrives. Remote diagnostics show the last ten changes observed while the panel was open (status, map IDs, frame and room count). These are local to the card and cleared on reload. A changed frame alone does not mean a saved floor was replaced.
+**Missing live map:** The grey map keeps the layout stable until fresh data arrives.
 
-**Remote and spot cleaning (experimental):** Drag the header. Each browser remembers the position per robot. Release an arrow to stop motion; red Stop or closing after driving also requests exit from remote mode. The target icon starts a real spot clean after confirmation, exit and a one-second wait. Requires standby off the dock, at least 20% battery and a matching live map in the card. A changed live ID blocks further driving. This does not prevent remapping.
 
-<img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/spot.png" width="320" alt="Spot Cleanup">
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/platzhalter.png" width="320" alt="Live map placeholder">
 
-**Mapping (experimental):** Open the map name → Mapping. Choose quick mapping or mapping while cleaning. Confirm only if the dock is idle, battery is at least 20% and the floor is clear. **The current map may be replaced.** Check Xiaomi Home before and after the run. Do not retry an unconfirmed start. Remote Stop bypasses routine status polling; network delays remain possible.
+**Mapping (experimental):** Open the map name → Mapping. Choose quick mapping or mapping while cleaning. Confirm only if the dock is idle, battery is at least 20% and the floor is clear. **The current map may be replaced.** Check Xiaomi Home before and after the run. Do not retry an unconfirmed start.
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/kartierung.png" width="320" alt="Mapping options">
 
 The top-left map button opens map management. Change the active floor in Xiaomi Home. Custom labels only affect Home Assistant. For restricted areas, send one change at a time and verify it in Xiaomi Home before sending another.
 
-Green marks the active floor. Open room appearance, restricted areas or cleaning order, or compare live and robot IDs in map details. Use the robot name for direct settings. Drag the translucent remote by its header. After undocking, open Diagnostics before pressing Stop to record status and map IDs.
+Green marks the active floor. Open room appearance, restricted areas or cleaning order, or compare live and robot IDs in map details. Use the robot name for direct settings.
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/kartenverwaltung.png" width="42%" alt="Maps"> <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/kartendetails.png" width="42%" alt="Map IDs">
 

@@ -12,7 +12,7 @@ Unter Robby: Teppich-Boost, Teppiche zuerst und Teppiche zweimal. Die Halterdiag
 
 <img width="220" src="docs/beta170/maps.png" alt="Kartenverwaltung">
 
-**1.6.0 · Stabile Version**: Funktionsstand der 1.6.0-beta.5. Im Kalender wiederkehrende Reinigungen verwalten, kopieren und sofort starten. Der Sofortstart löst nach Bestätigung eine echte Reinigung aus. Raumprofile über die Raumnummer einblenden und per Klick auf das Profil bearbeiten. Die aktive Zone bleibt auch in Pausen sichtbar. Beim Reinigen entfällt der grüne Ring. Die Profilübertragung an Xiaomi bleibt experimentell, die Fernbedienung ausgeblendet. Nach dem Update Home Assistant neu starten und das Dashboard neu laden.
+**1.6.0 · Stabile Version**: Funktionsstand der 1.6.0-beta.5. Im Kalender wiederkehrende Reinigungen verwalten, kopieren und sofort starten. Der Sofortstart löst nach Bestätigung eine echte Reinigung aus. Raumprofile über die Raumnummer einblenden und per Klick auf das Profil bearbeiten. Die aktive Zone bleibt auch in Pausen sichtbar. Beim Reinigen entfällt der grüne Ring. Die Profilübertragung an Xiaomi bleibt experimentell. Nach dem Update Home Assistant neu starten und das Dashboard neu laden.
 
 [Offline demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.6.0/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.6.0/jonr.mp4)
 
@@ -56,7 +56,7 @@ Home Assistant speichert bis zu 20 Pläne je Roboter und startet sie nach seiner
 
 **1.5.3-beta.26** · Raum lange drücken oder rechts anklicken. Modus, Durchgänge, Saugstufe, Wasser und Route einstellen. Unter **Profil auch anwenden auf** weitere Räume auswählen und speichern. Die Profile liegen in Home Assistant. Namen, Farben und Symbole der Zielräume bleiben erhalten. **Profile auf Karte** zeigt die Stufen und Durchgänge. Beim Start **Raumprofile verwenden** ausdrücklich bestätigen (experimentelle Übertragung an Xiaomi).
 
-Nur die aktuelle Nummer in der Kopfzeile pulsiert. Auf der Karte bleibt sie ausgeblendet. Der grüne Ring kennzeichnet eine gemeldete Live-Position. Die Fernbedienung ist vorerst ausgeblendet, da beim Fahren eine neue Karte entstehen kann.
+Nur die aktuelle Nummer in der Kopfzeile pulsiert. Auf der Karte bleibt sie ausgeblendet. Der grüne Ring kennzeichnet eine gemeldete Live-Position.
 
 [Offline demo](docs/beta26/demo.html) · [Video](docs/beta26/profile.mp4)
 
@@ -70,17 +70,13 @@ Raumnummer lange drücken oder rechts anklicken, Raumprofil einstellen und speic
 
 <img src="docs/beta21/auftrag.png" width="300" alt="Auftrag auswählen"> <img src="docs/beta21/profil.png" width="300" alt="Raumprofil">
 
-**Beta 20:** Fernsteuerung > Diagnose zeigt Kartenabgleich, Roboter und Station. „Unbekannt“ bedeutet fehlende aktuelle Daten, nicht zwingend einen Ortungsfehler. `jonr_position_history` der Live-Karte enthält bis zu fünf unterschiedliche Positionen pro Karten-ID mit Empfangszeit. Nur Diagnose, keine Navigation. Der Speicher wird beim Neuladen geleert; der HA-Recorder kann ältere Attribute aufbewahren.
-
-**Beta 19:** Die Kopfzeile zeigt „Laden“ oder „Geladen“. Eine laufende Statusabfrage blockiert die Fernsteuerung nicht mehr. Hängt die Rückfahrt fest, zuerst in Xiaomi Home stoppen. Nach manueller Fahrt kann weiterhin eine Teilkarte erscheinen. Vor der Reinigung die aktive Karte prüfen.
-
 ## Dashboard in 8 Sprachen
 
 **🇩🇪 Deutsch · 🇬🇧 English · 🇫🇷 Français · 🇺🇦 Українська · 🇨🇳 简体中文 · 🇷🇺 Русский · 🇪🇸 Español · 🇵🇹 Português**
 
 Das Sprachsymbol neben dem Zahnrad öffnet die Auswahl. Die Karte speichert deine Sprache pro Browser und Roboter. Die Roboterstimme bleibt unverändert.
 
-[English installation and user guide](README.en.md)
+[🇬🇧 English installation and user guide](README.en.md)
 
 **Schnellzugriff:** Tippe links neben dem Zahnrad auf das Übersetzungssymbol. Die aktive Sprache ist grün mit Häkchen markiert. Nach der Auswahl schließt sich das Menü.
 
@@ -159,21 +155,19 @@ Das Zahnrad öffnet die Einstellungen mit „Station“. Erneutes Tippen auf den
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/roboter.png" width="360" alt="Robotereinstellungen mit Schalter für Abschlussmeldungen">
 
-**Fehlende Live-Karte:** Die graue Schatzkarte hält die Fläche frei, bis wieder aktuelle Daten vorliegen. Fernsteuerung → Diagnose zeigt die letzten zehn im offenen Fenster beobachteten Änderungen mit Uhrzeit, Status, Karten-IDs, Rahmen und Raumzahl. Die Liste bleibt lokal bis zum Neuladen. Ein anderer Rahmen allein beweist keine neue gespeicherte Karte.
+**Fehlende Live-Karte:** Die graue Schatzkarte hält die Fläche frei, bis wieder aktuelle Daten vorliegen.
 
-**Fernsteuerung und Punktreinigung (experimentell):** Fenster an der Kopfzeile ziehen. Die Position wird pro Browser und Roboter gespeichert. Loslassen stoppt die Bewegung. Roter Stopp oder Schließen nach einer Fahrt fordert zusätzlich das Ende der Fernsteuerung an. Die Zielscheibe startet nach Bestätigung, Modusende und einer Sekunde Wartezeit eine echte Punktreinigung. Nur im Standby außerhalb der Station mit mindestens 20 % Akku und passender Live-Karte verfügbar. Ein Wechsel der Live-ID sperrt weitere Fahrbefehle. Das verhindert keine Neukartierung.
 
-<img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/spot.png" width="320" alt="Spot Cleanup">
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/platzhalter.png" width="320" alt="Live map placeholder">
 
 **Kartenverwaltung:** Tippe oben links auf den Kartennamen. Grün markiert die aktive Etage. Öffne Sperrzonen, Raumgestaltung oder Reihenfolge. Kartendetails zeigen beide Karten-IDs. Stockwerke wechselst du in Xiaomi Home.
 
-**Kartierung (experimentell):** Wähle unter Kartierung die Schnellkartierung oder Kartierung mit Reinigung. Voraussetzung: angedockt, freie Station, kein Fehler und mindestens 20 % Akku. **Die aktive Karte kann ersetzt werden.** Prüfe zuerst in Xiaomi Home Karte und Stockwerkmodus. Erst bei freier Fahrbahn bestätigen. Bei ausbleibender Bestätigung nicht erneut starten, sondern Xiaomi Home prüfen. Der rote Fernsteuerungsstopp wartet nicht auf laufende Statusabfragen. Netzwerkverzögerungen bleiben möglich.
+**Kartierung (experimentell):** Wähle unter Kartierung die Schnellkartierung oder Kartierung mit Reinigung. Voraussetzung: angedockt, freie Station, kein Fehler und mindestens 20 % Akku. **Die aktive Karte kann ersetzt werden.** Prüfe zuerst in Xiaomi Home Karte und Stockwerkmodus. Erst bei freier Fahrbahn bestätigen. Bei ausbleibender Bestätigung nicht erneut starten, sondern Xiaomi Home prüfen.
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/kartierung.png" width="320" alt="Kartierung und Schnellkartierung">
 
-**Robby** öffnet die Robotereinstellungen direkt. Eine Überschrift oberhalb der Karte kannst du im Dashboard entfernen. Ziehe die transparente Fernsteuerung an der Kopfzeile. Nach dem Ausparken zeigt **Diagnose** Status, Station, Live-ID, Roboter-ID und Etage.
+**Robby** öffnet die Robotereinstellungen direkt. Eine Überschrift oberhalb der Karte kannst du im Dashboard entfernen.
 
 <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/kartenverwaltung.png" width="42%" alt="Maps"> <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/kartendetails.png" width="42%" alt="Map IDs">
 
@@ -248,29 +242,8 @@ Im kompakten Mobil-Layout ist das Schloss anfangs offen. Wische mit einem Finger
 
 **Kartenverwaltung:** Neue Karten anlegen, Stockwerke wechseln und Räume bearbeiten oder benennen kannst du in Xiaomi Home. Für die Reinigung in Home Assistant warte, bis die Live-Karte den gewünschten Grundriss zeigt.
 
-### Fernsteuerung und Sperrzonen (Beta)
+### Sperrzonen (Beta)
 
-Das Gamepad neben dem Zahnrad öffnet das Steuerkreuz. Nur unter Aufsicht auf freier Fläche verwenden. Der Roboter muss außerhalb der Station im Standby sein. Ein Tipp bewegt ihn kurz vorwärts oder rückwärts oder dreht ihn. Home Assistant sendet anschließend Stopp. Bei Netzproblemen kann der Roboter weiterfahren: bei Bedarf direkt am Gerät stoppen.
-
-**Fernsteuerung (Beta):** Nur auf Sicht und mit freier Fahrbahn testen. Netzwerkprobleme können den Stopp verzögern oder verhindern. Bei Bedarf sofort am Gerät stoppen.
-
-**Kompakte Fernsteuerung:** Zum Ausparken den Vorwärtspfeil gedrückt halten (freie Station, kein Fehler, mindestens 20 % Akku). Das Stationssymbol unten rechts startet die Rückfahrt. Unter den Tasten erscheinen nur Fehlermeldungen. Bei sichtbarer Fernsteuerung und aktiver automatischer Aktualisierung wird die Karte alle zwei Sekunden angefragt. Die Cloud kann Positionen verzögert oder gar nicht liefern.
-
-**Kartenhinweis:** Nach manueller Fahrt wurde in Xiaomi Home eine zweite, unvollständige Karte beobachtet. Die Ursache ist offen. In diesem Fall nicht weiterfahren und vor der Reinigung in Xiaomi Home die aktive Karte prüfen.
-
-Vergleiche unter **Fernsteuerung → Diagnose** den Roboter- und Stationsstatus vor der Fahrt und nach dem Stopp. Der Befehl allein bestätigt keine Bewegung.
-
-<img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/positionsstopp.png" width="360" alt="Simulation: Standby nach dem Vorwärtsimpuls">
-
-**Pfeiltasten:** Im Standby einen Richtungspfeil gedrückt halten. Loslassen fordert Stopp an. Home Assistant beendet die Freigabe nach 0,8 Sekunden ohne Bestätigung oder nach drei Sekunden Fahrt. Für weitere Fahrten loslassen und erneut drücken. **Zur Station** startet die normale Rückfahrt.
-
-**Diagnose:** Nach dem Ausparken oder einer manuellen Fahrt unten in der Fernsteuerung auf „Diagnose“ tippen. Das Protokoll zeigt Zeiten seit dem Auftrag, Statusmeldungen und den Stoppgrund. Eine Befehlsbestätigung ist kein Nachweis der Bewegung. Das letzte Protokoll steht auch im Attribut `drive_trace` der Roboterentität.
-
-<img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/diagnose.png" width="360" alt="Simuliertes Diagnoseprotokoll">
-
-<img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/fahrimpuls.png" width="360" alt="Simulation nach einem Vorwärtsimpuls">
-
-<img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/fernsteuerung.png" width="42%" alt="Simulation: Ausparken an der Station"> <img src="https://raw.githubusercontent.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/master/docs/jonr/simulation/ausparken.png" width="42%" alt="Simulation: Steuerkreuz und Rückfahrt im Standby">
 
 Die Karte zeigt erkannte virtuelle Wände und Sperrzonen rot, Wischverbote orange. Die Anzeige dient nur der Orientierung. Sperren in Xiaomi Home prüfen. Auch Räume teilen und vereinigen bleibt in Xiaomi Home.
 
