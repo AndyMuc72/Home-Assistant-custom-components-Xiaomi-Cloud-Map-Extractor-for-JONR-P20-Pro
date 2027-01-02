@@ -1,5 +1,11 @@
 # JONR P20 Pro for Home Assistant
 
+### 1.7.0-beta.5: Xiaomi room profiles and carpet preview
+
+Map name → Rooms → **Xiaomi profile**: compare, import and save in HA. **Carpet draft (HA)** shows yellow stripes, while Xiaomi areas remain dotted white. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.5/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.5/profiles.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Raumprofile)
+
+<img width="220" src="docs/beta175/compare.png" alt="Room profiles"> <img width="220" src="docs/beta175/draft.png" alt="Carpet preview">
+
 ### 1.7.0-beta.4: Carpet editor
 
 Map name → **Carpet editor**. Save per-map drafts in Home Assistant and resume on another device. No carpet writes to the robot. Room names are available without categories. New diagnostics: `jonr_map_diagnostics`. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.4/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.4/editor.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Teppiche)

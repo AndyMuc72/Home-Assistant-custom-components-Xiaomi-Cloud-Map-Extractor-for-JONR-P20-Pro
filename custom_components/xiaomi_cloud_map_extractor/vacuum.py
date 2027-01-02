@@ -951,7 +951,7 @@ class JonrVacuum(StateVacuumEntity):
             await self._read_floors(map_id, force=True)
             label = await read_label()
             if ([str(r["id"]) for r in self._saved_maps if r["cur"]] != [map_id]
-                    or not label or label["name"] != previous_name or type(label.get("category")) is not int):
+                    or not label or label["name"] != previous_name or label.get("category") is None):
                 raise HomeAssistantError("Karte oder Raum geändert. Bitte neu laden.")
             status = await self.hass.async_add_executor_job(self._device.status)
             if (status.raw_status not in (9, 13) or status.fault != 0 or status.station_error_raw != 0

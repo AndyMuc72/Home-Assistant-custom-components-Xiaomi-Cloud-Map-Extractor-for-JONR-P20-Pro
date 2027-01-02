@@ -34,9 +34,50 @@ def index_rooms(rooms):
     return result
 
 
+def room_details(rooms_by_id, visible):
+    """Keep Xiaomi values separate from HA overrides and omit unsupported codes."""
+    fields = {
+        "mode": ("mode", ("both", "sweep", "mop")),
+        "wind": ("fan", ("quiet", "standard", "strong", "turbo")),
+        "water": ("water", ("low", "mid", "high")),
+        "drag": ("route", ("fast", "daily", "fine")),
+    }
+    result = {}
+    for rid, room in rooms_by_id.items():
+        if rid not in visible:
+            continue
+        raw = room.get("prefer")
+        pref = {k: v for k, v in raw.items()
+                if k in (*fields, "order", "count") and type(v) is int} if isinstance(raw, dict) else {}
+        profile = {target: options[pref[key]] for key, (target, options) in fields.items()
+                   if key in pref and 0 <= pref[key] < len(options)}
+        if pref.get("count") in (1, 2):
+            profile["passes"] = pref["count"]
+        neighbors = room.get("neibs")
+        if isinstance(neighbors, str):
+            neighbors = neighbors.split(",")
+        adjacent = sorted({int(str(n).strip()) for n in neighbors
+                           if re.fullmatch(r"[0-9]{1,6}", str(n).strip())
+                           and int(str(n).strip()) in visible and int(str(n).strip()) != rid}
+                          ) if isinstance(neighbors, list) else []
+        kind = room.get("type")
+        result[str(rid)] = dict(type=kind[:40] if isinstance(kind, str) else None,
+                                prefer=pref, profile=profile, neibs=adjacent,
+                                neibs_size=room.get("neibs_size") if type(room.get("neibs_size")) is int else None)
+    return result
+
+
+def _category(room):
+    value = room.get("category")
+    if type(value) is int:
+        return value
+    value = room.get("type")
+    return value if isinstance(value, str) and re.fullmatch(r"[0-9]{1,4}", value) else None
+
+
 def room_labels(rooms_by_id, visible):
     return {str(key): {"name": room["name"],
-                       "category": room["category"] if type(room.get("category")) is int else None}
+                       "category": _category(room)}
             for key, room in rooms_by_id.items() if key in visible and isinstance(room.get("name"), str)}
 
 

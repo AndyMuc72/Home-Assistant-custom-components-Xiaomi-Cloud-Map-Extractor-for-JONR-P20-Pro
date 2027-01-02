@@ -3,7 +3,7 @@ import json
 import logging
 import math
 from ...jonr import render
-from ...jonr.limits import decode_limits, decode_carpets, describe_map, index_rooms, room_labels
+from ...jonr.limits import decode_limits, decode_carpets, describe_map, index_rooms, room_labels, room_details
 from ...jonr.telemetry import room_at
 from dataclasses import dataclass
 from typing import Self, Any
@@ -240,6 +240,7 @@ class XiaomiCloudVacuum(BaseXiaomiCloudVacuumV2):
         map_data._jonr_limits, map_data._jonr_limit_report = decode_limits(fields)
         map_data._jonr_carpets = decode_carpets(fields)
         map_data._jonr_labels = room_labels(rooms_by_id, map_data.rooms)
+        map_data._jonr_room_details = room_details(rooms_by_id, map_data.rooms)
         map_data._jonr_map_diagnostics = describe_map(fields, rooms_meta, raw_map)
         map_data.additional_parameters["jonr_room"] = room_at(
             raw_map, width, height, position, y_offset, x_origin - 1
