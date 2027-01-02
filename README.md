@@ -1,5 +1,11 @@
 # JONR P20 Pro für Home Assistant
 
+### 1.7.0-beta.7: Raumprofile abgleichen
+
+Beim Senden eines Raumprofils übernimmt Home Assistant die von Xiaomi bestätigten Werte automatisch. Für mehrere Räume: Kartenverwaltung → Karten & Sicherungen → Alle Profile an Xiaomi. Nur am Dock testen. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.7/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.7/profiles.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Raumprofile)
+
+<img width="220" src="docs/beta177/sync.png" alt="Bestätigtes Raumprofil">
+
 ### 1.7.0-beta.6: Raumprofile und Navigation
 
 Kartenname → **Raumprofile**: Unterschiede vergleichen, in HA speichern oder nach Bestätigung ein Profil an Xiaomi senden (experimentell, angedockt, kein Reinigungsstart). **Karten & Sicherungen** enthält Sammelimport und die letzte automatische HA-Sicherung. Diese setzt keine Xiaomi-Änderungen zurück. Zurück-Pfeil und Browser-Zurück verlassen Unteransichten schrittweise. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.6/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.6/profiles.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Raumprofile)

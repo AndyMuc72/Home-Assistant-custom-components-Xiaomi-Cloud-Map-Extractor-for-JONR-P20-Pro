@@ -58,7 +58,28 @@ class RoomMaps(unittest.IsolatedAsyncioTestCase):
         profile = dict(mode="sweep", fan="turbo", water="mid", passes=2, route="fine")
         data._jonr_room_details = {"3": {"profile": {"mode": "both"}}}
         robot._room_payloads = Mock(return_value=["profile"])
-        device.xtl_send_customization = Mock(side_effect=lambda _: data._jonr_room_details["3"].update(profile=profile))
-        await fn(robot,"1",3,"Neu","Neu",True,profile=profile)
+        from datetime import datetime
+        sync = extract("vacuum.py","_sync_profiles")
+        sync.__globals__.update(dt_util=datetime,async_dispatcher_send=Mock(),
+                                asyncio=NS(sleep=AsyncMock(),wait_for=asyncio.wait_for))
+        robot._map = lambda:(0,[],{"3":"Neu"},None,"1")
+        robot.styles = {"1":{"3":{"color":"red"}}}
+        robot.style_store, robot.sync_store = AsyncMock(), AsyncMock()
+        robot.sync_times = {}
+        robot._attr_extra_state_attributes = {}
+        robot.async_write_ha_state = Mock()
+        robot.hass.data["xcme_room_styles"] = {}
+        device.core = NS(fan_speeds={"turbo":3},water_levels={"mid":1},routes={"fine":2})
+        device.xtl_send_customization = Mock()
+        async def delayed():
+            await refresh()
+            if sync.__globals__["asyncio"].sleep.await_count == 3:
+                data._jonr_room_details["3"]["profile"] = profile
+        coord.force_update_data = delayed
+        await sync(robot,"1",True,{"3":profile},"Neu")
+        self.assertEqual(robot.styles["1"]["3"],dict(profile,color="red"))
+        with self.assertRaises(ValueError):
+            await sync(robot,"1",True,{"3":dict(profile,passes=1)})
+        await sync(robot,"1",True,{"3":profile})
         device.xtl_send_customization.assert_called_once_with(["profile"])
         robot._room_payloads.assert_called_once_with("1", [3], {"3":profile})

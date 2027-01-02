@@ -1,5 +1,11 @@
 # JONR P20 Pro for Home Assistant
 
+### 1.7.0-beta.7: Room profile sync
+
+Sending a single profile automatically updates Home Assistant after Xiaomi confirms the values. To send all saved HA profiles for the active map, open map management and expand maps and backups. Test while docked. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.7/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.7/profiles.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Raumprofile)
+
+<img width="220" src="docs/beta177/all.png" alt="Bulk transfer">
+
 ### 1.7.0-beta.6: Room profiles and navigation
 
 Map name → **Room profiles**: compare differences, save in HA or confirm sending a single profile to Xiaomi while docked (experimental, no cleaning start). **Maps & backups** includes bulk import and the last automatic HA snapshot. It does not undo Xiaomi changes. Use Back to return one level. [Demo](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.6/demo.html) · [Video](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/releases/download/1.7.0-beta.6/profiles.mp4) · [Wiki](https://github.com/AndyMuc72/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor-for-JONR-P20-Pro/wiki/Raumprofile)

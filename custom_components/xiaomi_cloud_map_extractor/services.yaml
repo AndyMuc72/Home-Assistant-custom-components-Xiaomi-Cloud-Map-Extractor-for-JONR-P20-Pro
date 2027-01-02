@@ -184,6 +184,16 @@ save_carpet_draft:
     zones: {required: true, selector: {object: {}}}
     discard: {required: true, selector: {boolean: {}}}
 
+send_xiaomi_profiles:
+  name: Alle gespeicherten HA-Raumprofile an Xiaomi senden
+  description: Nur nach Bestätigung für die aktive Karte. Keine Reinigung.
+  target:
+    entity: {domain: vacuum, integration: xiaomi_cloud_map_extractor}
+  fields:
+    map_id: {required: true, selector: {text: {}}}
+    profiles: {required: true, selector: {object: {}}}
+    confirm: {required: true, selector: {boolean: {}}}
+
 send_xiaomi_profile:
   name: Einzelnes Raumprofil an Xiaomi senden
   description: Nur an der Station. Startet keine Reinigung.

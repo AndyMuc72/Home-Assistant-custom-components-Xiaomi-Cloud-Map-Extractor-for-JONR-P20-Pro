@@ -52,6 +52,8 @@ Zurück|Back|Retour|Назад|返回|Назад|Atrás|Voltar
 In HA speichern|Save in HA|Enregistrer dans HA|Зберегти в HA|保存到 HA|Сохранить в HA|Guardar en HA|Guardar no HA
 An Xiaomi senden|Send to Xiaomi|Envoyer à Xiaomi|Надіслати Xiaomi|发送到小米|Отправить Xiaomi|Enviar a Xiaomi|Enviar à Xiaomi
 Alle Profile importieren|Import all profiles|Importer tous les profils|Імпортувати всі профілі|导入所有配置|Импорт всех профилей|Importar perfiles|Importar perfis
+Alle Profile an Xiaomi|Send all to Xiaomi|Tout envoyer à Xiaomi|Усі профілі в Xiaomi|发送所有配置到小米|Все профили в Xiaomi|Enviar todos a Xiaomi|Enviar todos à Xiaomi
+Synchronisiert|Synced|Synchronisé|Синхронізовано|已同步|Синхронизировано|Sincronizado|Sincronizado
 Letzte Änderung zurück|Restore auto backup|Restaurer la sauvegarde auto|Автовідновлення|恢复自动备份|Восстановить копию|Restaurar copia|Restaurar cópia
 Xiaomi-Reihenfolge|Xiaomi order|Ordre Xiaomi|Порядок Xiaomi|小米顺序|Порядок Xiaomi|Orden Xiaomi|Ordem Xiaomi
 Räume & Reinigung|Rooms & cleaning|Pièces et nettoyage|Кімнати та прибирання|房间和清洁|Комнаты и уборка|Habitaciones y limpieza|Divisões e limpeza
@@ -1241,11 +1243,13 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       this.$("target").value="rooms";this.$("target").dispatchEvent(new Event("change"));
       this.ids=new Set(ids);this._selectionProfile();this.update();this._closePopup();
     },true);
+    action("upload-outline","Alle Profile an Xiaomi",()=>this._sendProfiles(),true);
     const actions=this.$("floorActions"),buttons=[...actions.children];
+    buttons[14].id="sendProfiles";
     buttons[13].dataset.orderImport="1";
     actions.className=this.floorLayout||"compact";
     for(const [name,...indices] of [["Räume & Reinigung",2,4,3,13],["Karte bearbeiten",0,1,5,6],
-      ["Karten & Sicherungen",7,8,9,10,12,11],["Anzeige"]]){
+      ["Karten & Sicherungen",7,8,9,10,12,14,11],["Anzeige"]]){
       if(name==="Karten & Sicherungen"){
         const group=document.createElement("details");
         group.innerHTML="<summary>Karten &amp; Sicherungen</summary><div></div>";
@@ -1273,6 +1277,26 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       }
     }
     this._floorRows();
+  }
+  _savedProfiles(){
+    const a=this.vac?.attributes||{};
+    if(!this.mapId||a.jonr_map_id!==this.mapId)return {};
+    return Object.fromEntries(Object.entries(a.room_styles||{}).filter(([,p])=>p.mode)
+      .map(([id,p])=>[id,Object.fromEntries(["mode","fan","water","passes","route"].map(k=>[k,p[k]??null]))]));
+  }
+  async _sendProfiles(){
+    const map_id=this.mapId,profiles=this._savedProfiles(),ids=Object.keys(profiles);
+    if(!ids.length||this.mapPending||this.roomSaving||this.$("sendProfiles").disabled)return;
+    const lines=ids.map(id=>id+" · "+(this.rooms[id]||id));
+    if(!confirm("Home Assistant → Xiaomi Home · "+map_id+"\n"+lines.join("\n")+"\n"+ids.length+" Profile abgleichen? Keine Reinigung."))return;
+    const result=this.$("floorResult");
+    this.mapPending=true;this._floorRows();result.textContent="Xiaomi · …";
+    try{
+      await this.h.callService("xiaomi_cloud_map_extractor","send_xiaomi_profiles",
+        {entity_id:this.cfg.entity,map_id,profiles,confirm:true});
+      result.style.color="#25bd87";result.textContent="✓ Xiaomi · "+ids.length+"/"+ids.length;
+    }catch(e){result.style.color="var(--error-color,#ef5350)";result.textContent=e.message;}
+    finally{this.mapPending=false;this._floorRows();}
   }
   _xiaomiOrder(){
     const entries=Object.entries(this.map?.attributes?.jonr_room_details||{})
@@ -1321,6 +1345,8 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       const op=button.dataset.operation;
       button.disabled=!!this.mapPending || (button.dataset.requiresMap==="true"&&!this.ready) ||
         (button.dataset.orderImport&&(!this._xiaomiOrder().length||this.busy)) ||
+        (button.id==="sendProfiles"&&(this.roomSaving||this.vac.state!=="docked"||active!==this.mapId||
+          !a.saved_map_ids?.includes(this.mapId)||!Object.keys(this._savedProfiles()).length)) ||
         (op==="restore_auto"&&!a.auto_backups?.[this.mapId]) ||
         (!!op && ((op!=="restore_auto"&&!a.saved_map_ids?.includes(this.mapId))||active!==this.mapId)) ||
         (op==="restore_profiles"&&!stamp);
@@ -1809,6 +1835,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       <label>Raum<select id="editRoom"></select></label>
       <details id="profileCompare">
         <summary>Xiaomi-Profil</summary>
+        <div id="profileSync" role="status"></div>
         <div class="pair"><div><b>Xiaomi</b><output id="xiaomiValues"></output></div>
           <div><b>Home Assistant</b><output id="haValues"></output></div></div>
         <small><span>Nachbarräume</span>: <span id="adjacentRooms"></span></small>
@@ -1917,7 +1944,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
       try{
         await this.h.callService("xiaomi_cloud_map_extractor","send_xiaomi_profile",
           {entity_id:this.cfg.entity,map_id,room_id,previous_name,confirm:true,...fields});
-        this._feedback("ok");
+        this._feedback("ok","✓ Synchronisiert");
       }catch(e){this._feedback("invalid",e.message);}
       finally{this.roomSaving=false;this._roomPreview();}
     };
@@ -2463,6 +2490,11 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     };
     const order=detail?.prefer?.order;
     const saved=this.editMap===this.mapId?this.styles?.[this.editId]:null;
+    const sync=this.$("profileSync"),stamp=this.vac?.attributes?.profile_sync?.[this.editId];
+    const matches=p?.mode&&saved?.mode&&["mode","fan","water","passes","route"].every(k=>p[k]!=null&&p[k]===saved[k]);
+    sync.style.color=matches?"#25bd87":"var(--secondary-text-color)";
+    sync.textContent=(matches?"✓ Synchronisiert":"")+(stamp&&this.editMap===this.mapId?
+      (matches?" · ":"↻ ")+new Date(stamp).toLocaleString():"");
     const columns=[describe(p).split("\n"),describe(saved).split("\n")];
     for(const [i,id] of ["xiaomiValues","haValues"].entries()){
       const out=this.$(id);
@@ -2576,7 +2608,7 @@ Portugiesisch|Portuguese|Portugais|Португальська|葡萄牙语|По�
     const el=this.$("feedback");
     el.dataset.state=state==="invalid"?"error":state;
     el.title=detail;
-    el.textContent=({pending:"Wird gesendet …",ok:"✓ Befehl gesendet",error:"Fehler beim Senden"})[state] || detail;
+    el.textContent=detail||({pending:"Wird gesendet …",ok:"✓ Befehl gesendet",error:"Fehler beim Senden"})[state]||"";
     if(state && state!=="pending"){
       this.feedbackTimer=setTimeout(()=>this._feedback(""),state==="ok"?3000:8000);
     }

@@ -147,6 +147,11 @@ async def _setup(hass, config, async_add_entities, entry_id=None):
         ("remote_step", {vol.Required("direction"): vol.In(
             ["forward", "left", "right", "stop", "exit", "spot", "undock", "refresh", "keep", "release"]),
             vol.Optional("session"): vol.All(cv.string, vol.Length(min=8, max=64))}),
+        ("send_xiaomi_profiles", {
+            vol.Required("map_id"): cv.string,
+            vol.Required("confirm"): cv.boolean,
+            vol.Required("profiles"): vol.All(dict, vol.Length(min=1, max=61)),
+        }),
         ("send_xiaomi_profile", {
             vol.Required("map_id"): cv.string,
             vol.Required("room_id"): vol.All(int, vol.Range(min=3, max=63)),
@@ -250,6 +255,8 @@ async def _setup(hass, config, async_add_entities, entry_id=None):
     entity.profile_backups = await entity.profile_backup_store.async_load() or {}
     entity.auto_store = Store(hass, 1, f"{DOMAIN}.profile_auto.{key}")
     entity.auto_backups = await entity.auto_store.async_load() or {}
+    entity.sync_store = Store(hass, 1, f"{DOMAIN}.profile_sync.{key}")
+    entity.sync_times = await entity.sync_store.async_load() or {}
     hass.data.setdefault("xcme_room_styles", {})[config["host"]] = entity.styles
     async_dispatcher_send(hass, f"xcme_styles_{config['host']}")
     async_add_entities([entity], True)
@@ -649,6 +656,7 @@ class JonrVacuum(StateVacuumEntity):
             self._attr_extra_state_attributes["limit_draft"] = self.drafts.get(info[4])
             self._attr_extra_state_attributes["carpet_draft"] = self.carpet_drafts.get(info[4])
             self._attr_extra_state_attributes["room_styles"] = self.styles.get(info[4], {})
+            self._attr_extra_state_attributes["profile_sync"] = self.sync_times.get(info[4], {})
             self._attr_extra_state_attributes.update(
                 zone_bounds=info[1], room_ids={**info[2], **{k: v for k,v in self._telemetry.names.items() if k in info[2]}},
                 jonr_map_id=info[4])
@@ -969,15 +977,125 @@ class JonrVacuum(StateVacuumEntity):
             self.wall_busy = False
 
     async def async_send_xiaomi_profile(self, map_id, room_id, previous_name, confirm, **profile):
-        await self.async_rename_xiaomi_room(map_id, room_id, previous_name, previous_name,
-                                            confirm, profile=profile)
+        await self._sync_profiles(map_id, confirm, {str(room_id): profile}, previous_name)
 
-    async def async_rename_xiaomi_room(self, map_id, room_id, name, previous_name, confirm, category=None, profile=None):
+    async def async_send_xiaomi_profiles(self, map_id, confirm, profiles):
+        await self._sync_profiles(map_id, confirm, profiles)
+
+    async def _sync_profiles(self, map_id, confirm, profiles, previous_name=None):
+        coord = self.hass.data.get("xcme_wall_maps", {}).get(self._host)
+        if (not coord or not confirm or not map_id.isdigit() or int(map_id) <= 0
+                or self._lock.locked() or self.wall_busy or self._device.profile.profile_id != "xtl.xm2216"):
+            raise HomeAssistantError("Karte oder Roboter nicht bereit")
+
+        async def read():
+            before = coord.data.last_successful_update_timestamp
+            await coord.force_update_data()
+            result = coord.data
+            data = result.map_data
+            if (not coord.last_update_success or result.status.name != "OK" or not data
+                    or not result.last_successful_update_timestamp
+                    or before == result.last_successful_update_timestamp
+                    or data.additional_parameters.get("jonr_map_id") != map_id):
+                return None
+            return data
+
+        async with self._lock:
+            generation = self._stop_generation
+            keys = ("mode", "fan", "water", "passes", "route")
+            styles = self.styles.get(map_id, {})
+            if previous_name is None:
+                # Require the exact reviewed snapshot, never fill missing rooms with defaults.
+                saved = {rid: {k: style.get(k) for k in keys}
+                         for rid, style in styles.items() if style.get("mode")}
+                if saved != profiles:
+                    raise HomeAssistantError("HA-Profile geändert. Bitte neu öffnen.")
+                profiles = saved
+            await self._read_floors(map_id, force=True)
+            data = await read()
+            info = self._map()
+            if (not data or info[4] != map_id or not profiles
+                    or [str(r["id"]) for r in self._saved_maps if r["cur"]] != [map_id]):
+                raise HomeAssistantError("Keine aktuelle aktive Karte")
+            labels = getattr(data, "_jonr_labels", {})
+            details = getattr(data, "_jonr_room_details", {})
+            changed = []
+            core = self._device.core
+            for rid, p in profiles.items():
+                if (rid not in info[2] or rid not in labels or not details.get(rid, {}).get("profile")
+                        or (previous_name is not None and labels[rid]["name"] != previous_name)
+                        or p["mode"] not in ("both", "mop", "sweep") or p["passes"] not in (1, 2)
+                        or p["fan"] not in core.fan_speeds or p["water"] not in core.water_levels
+                        or p["route"] not in core.routes):
+                    raise HomeAssistantError(f"Raum {rid}: Profil unvollständig oder nicht unterstützt")
+                if details[rid]["profile"] != p:
+                    changed.append(int(rid))
+            payloads = self._room_payloads(map_id, changed, profiles) if changed else []
+            status = await self.hass.async_add_executor_job(self._device.status)
+            if (status.raw_status not in (9, 13) or status.fault != 0 or status.station_error_raw != 0
+                    or status.station_status_raw not in ("Charging", "ChargeAsleep", "Charged")
+                    or self._cycle_active or self._room_job or self._zone_job or self.wall_busy
+                    or generation != self._stop_generation or (changed and monotonic()-self._last_request < 15)):
+                raise HomeAssistantError("Nur an freier Station möglich")
+            if changed or previous_name is not None:
+                await self._backup_styles(map_id, info)
+            if changed:
+                self._last_request = monotonic()
+                for i, payload in enumerate(payloads):
+                    if i:
+                        await asyncio.sleep(.5)
+                    if generation != self._stop_generation or self._map()[4] != map_id:
+                        raise HomeAssistantError("Übertragung abgebrochen. Xiaomi Home prüfen.")
+                    try:
+                        await self.hass.async_add_executor_job(self._device.xtl_send_customization, [payload])
+                    except Exception:
+                        # A lost response need not mean a lost write. Only read from here.
+                        break
+                deadline = monotonic() + 30
+                data = None
+                for delay in (2, 3, 4, 4, 5, 5, 5, 1):
+                    remaining = deadline - monotonic()
+                    if remaining <= 0 or generation != self._stop_generation:
+                        break
+                    await asyncio.sleep(min(delay, remaining))
+                    try:
+                        fresh = await asyncio.wait_for(read(), max(.01, deadline-monotonic()))
+                    except Exception:
+                        continue
+                    if fresh:
+                        data = fresh
+                        if all(data._jonr_room_details.get(k, {}).get("profile") == p for k,p in profiles.items()):
+                            break
+            confirmed = {k:p for k,p in profiles.items() if data
+                         and data._jonr_labels.get(k) == labels[k]
+                         and data._jonr_room_details.get(k, {}).get("profile") == p}
+            if confirmed and self._map()[4] == map_id and generation == self._stop_generation:
+                if previous_name is not None:
+                    rooms = {**styles, **{k:{**styles.get(k, {}), **p} for k,p in confirmed.items()}}
+                    updated = {**self.styles, map_id:rooms}
+                    await self.style_store.async_save(updated)
+                    self.styles = updated
+                    self.hass.data["xcme_room_styles"][self._host] = updated
+                    self._attr_extra_state_attributes["room_styles"] = rooms
+                    async_dispatcher_send(self.hass, f"xcme_styles_{self._host}")
+                stamp = dt_util.now().isoformat(timespec="seconds")
+                times = {**self.sync_times.get(map_id, {}), **dict.fromkeys(confirmed, stamp)}
+                updated = {**self.sync_times, map_id:times}
+                await self.sync_store.async_save(updated)
+                self.sync_times = updated
+                self._attr_extra_state_attributes["profile_sync"] = times
+                self.async_write_ha_state()
+            else:
+                confirmed = {}
+            if len(confirmed) != len(profiles):
+                missing = ", ".join(sorted(set(profiles)-set(confirmed)))
+                raise HomeAssistantError("Nicht bestätigt: "+missing+". Xiaomi Home prüfen, nicht erneut senden.")
+
+    async def async_rename_xiaomi_room(self, map_id, room_id, name, previous_name, confirm, category=None):
         coord = self.hass.data.get("xcme_wall_maps", {}).get(self._host)
         rid = str(room_id)
         if (not coord or not confirm or not map_id.isdigit() or int(map_id) <= 0
-                or (not profile and (not name.isprintable() or name.strip() != name or
-                                     (name == previous_name and category is None)))
+                or not name.isprintable() or name.strip() != name or (name == previous_name and category is None)
                 or self._lock.locked() or self.wall_busy
                 or self._device.profile.profile_id != "xtl.xm2216"):
             raise HomeAssistantError("Name oder Kartenstatus ungültig")
@@ -993,8 +1111,6 @@ class JonrVacuum(StateVacuumEntity):
                     or data.additional_parameters.get("jonr_map_id") != map_id):
                 return None
             label = getattr(data, "_jonr_labels", {}).get(rid)
-            if profile and label:
-                return {**label, "profile": getattr(data, "_jonr_room_details", {}).get(rid, {}).get("profile")}
             return label
 
         async with self._lock:
@@ -1002,18 +1118,11 @@ class JonrVacuum(StateVacuumEntity):
             await self._read_floors(map_id, force=True)
             label = await read_label()
             if ([str(r["id"]) for r in self._saved_maps if r["cur"]] != [map_id]
-                    or not label or label["name"] != previous_name or (not profile and label.get("category") is None)):
+                    or not label or label["name"] != previous_name or label.get("category") is None):
                 raise HomeAssistantError("Karte oder Raum geändert. Bitte neu laden.")
-            if profile:
-                if not label["profile"] or label["profile"] == profile:
-                    raise HomeAssistantError("Kein abweichendes Xiaomi-Profil verfügbar")
-                payload = self._room_payloads(map_id, [room_id], {rid: profile})[0]
-                send = self._device.xtl_send_customization
-                expected = {**label, "profile": profile}
-            else:
-                expected = {**label, "name": name, "category": category or label["category"]}
-                payload = xtl_room_info_payload(int(map_id), [dict(roomId=room_id, **expected)])
-                send = self._device.xtl_send_room_info
+            expected = {**label, "name": name, "category": category or label["category"]}
+            payload = xtl_room_info_payload(int(map_id), [dict(roomId=room_id, **expected)])
+            send = self._device.xtl_send_room_info
             await self._backup_styles(map_id, self._map())
             status = await self.hass.async_add_executor_job(self._device.status)
             if (status.raw_status not in (9, 13) or status.fault != 0 or status.station_error_raw != 0
